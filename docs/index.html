@@ -100,6 +100,16 @@
   .tag.done { background: #E3EDFA; }
   .del { float: right; font: inherit; font-size: 16px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--red); background: #fff; color: var(--red); }
   .hidden { display: none; }
+  .who { display: flex; flex-wrap: wrap; gap: 10px; }
+  .who button { font: inherit; font-size: 20px; padding: 12px 18px; border-radius: 14px; border: 2px solid var(--line);
+    background: #fff; color: var(--navy); }
+  .who button.on { background: var(--yellow); border-color: var(--yellow); }
+  .rcp { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .rcp:last-child { border-bottom: 0; }
+  .rcp .n { flex: 1; font-size: 20px; color: var(--navy); }
+  .rcp .n small { display: block; font-size: 15px; color: #7A8BA8; }
+  .sm { font: inherit; font-size: 16px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--blue); background: #fff; color: var(--blue); }
+  .help { font-size: 16px; color: #5A6B88; margin-top: 10px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -157,6 +167,10 @@
         <div class="pv" id="rPreview">選好日期後，這裡會顯示開賣時間</div>
       </div>
     </section>
+    <section class="card">
+      <h2>傳送給誰（可多選）</h2>
+      <div class="body"><div class="who" id="rWho"><div class="none">讀取中…</div></div></div>
+    </section>
     <button class="go" id="rAdd">加入提醒</button>
     <section class="card">
       <h2>已設定的提醒</h2>
@@ -166,7 +180,17 @@
       <h2>設定</h2>
       <div class="body">
         <label><span>通行碼</span><input type="password" id="rKey" placeholder="第一次使用請輸入"></label>
-        <div class="bottom" style="margin-top:12px"><button id="rSaveKey">儲存通行碼</button><button id="rTest">測試 LINE</button></div>
+        <div class="bottom" style="margin-top:12px"><button id="rSaveKey">儲存通行碼</button></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>收件人</h2>
+      <div class="body">
+        <div id="rRcp"><div class="none">讀取中…</div></div>
+        <label style="margin-top:14px"><span>名字</span><input type="text" id="rName" maxlength="20" placeholder="例如：芊爸"></label>
+        <label><span>LINE ID</span><input type="text" id="rLineId" placeholder="U 或 C 開頭，共 33 碼" autocapitalize="off" autocorrect="off"></label>
+        <div class="bottom" style="margin-top:12px"><button id="rAddRcp">新增收件人</button></div>
+        <div class="help">個人：對方要先加芊芊助手好友，ID 是 U 開頭。<br>群組：芊芊助手要在群組裡，ID 是 C 開頭。<br>每多傳一個人，就多用 1 則芊芊助手的免費訊息。</div>
       </div>
     </section>
   </div>
@@ -314,6 +338,7 @@
 (function () {
   var API_URL = "https://script.google.com/macros/s/AKfycbzAw3TXOO5bs84CAFpNz2xLjbPyBDAmxJaqTdopOqit1GtTtLd-lTFlgqmAdfkEP0Z0zg/exec";  // Apps Script 網頁應用程式網址
   var rItem = "usj";
+  var recipients = [], picked = null;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function key() { try { return localStorage.getItem("rKey") || ""; } catch (e) { return ""; } }
@@ -356,6 +381,40 @@
     return hits.length ? "入園日維修：" + hits.map(function (it) { return it.text_zh || it.text; }).join("、") : "入園日維修：目前沒有";
   }
 
+  function renderRcp(rs) {
+    recipients = rs || [];
+    if (picked === null) picked = recipients.map(function (x) { return x.id; });
+    picked = picked.filter(function (id) { return recipients.some(function (x) { return x.id === id; }); });
+    if (!recipients.length) {
+      $("rWho").innerHTML = '<div class="none">還沒有收件人，請到下面「收件人」新增</div>';
+      $("rRcp").innerHTML = '<div class="none">還沒有收件人</div>';
+      return;
+    }
+    $("rWho").innerHTML = recipients.map(function (x) {
+      return '<button data-id="' + esc(x.id) + '" class="' + (picked.indexOf(x.id) >= 0 ? "on" : "") + '">' + esc(x.name) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#rWho button"), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute("data-id"), i = picked.indexOf(id);
+        if (i >= 0) picked.splice(i, 1); else picked.push(id);
+        b.classList.toggle("on", i < 0);
+      };
+    });
+    $("rRcp").innerHTML = recipients.map(function (x) {
+      return '<div class="rcp"><div class="n">' + esc(x.name) + "<small>ID 末 4 碼 " + esc(x.tail) + "</small></div>" +
+        '<button class="sm" data-t="' + esc(x.id) + '">測試</button><button class="del" data-d="' + esc(x.id) + '">刪除</button></div>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#rRcp [data-t]"), function (b) {
+      b.onclick = function () { api({ action: "test", rid: b.getAttribute("data-t") }).then(function (d) { toast(d.message); }, function (e) { toast(e.message); }); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#rRcp [data-d]"), function (b) {
+      b.onclick = function () {
+        if (!confirm("確定刪除這個收件人？")) return;
+        api({ action: "delRecipient", rid: b.getAttribute("data-d") }).then(function (d) { renderRcp(d.recipients); render(d.list); }, function (e) { toast(e.message); });
+      };
+    });
+  }
+
   function render(list) {
     if (!list.length) { $("rList").innerHTML = '<div class="none">目前沒有提醒</div>'; return; }
     $("rList").innerHTML = list.map(function (r) {
@@ -364,18 +423,24 @@
         (r.note ? "<div>" + esc(r.note) + "</div>" : "") +
         '<span class="tag">開賣 ' + esc(r.sale) + "</span>" +
         '<span class="tag' + (r.sent ? " done" : "") + '">' + (r.sent ? "已提醒" : "LINE 提醒 " + esc(r.notify)) + "</span>" +
+        (r.toNames ? '<div class="mt">傳給：' + esc(r.toNames) + "</div>" : "") +
+        (r.fail ? '<div class="warn">' + esc(r.fail) + "</div>" : "") +
         (r.item === "suzuka" ? '<div class="mt">' + esc(maint(r.visitRaw)) + "</div>" : "") + "</div>";
     }).join("");
     Array.prototype.forEach.call(document.querySelectorAll("#rList .del"), function (b) {
       b.onclick = function () {
         if (!confirm("確定刪除這筆提醒？")) return;
-        api({ action: "delete", id: b.getAttribute("data-id") }).then(function (d) { render(d.list); }, function (e) { toast(e.message); });
+        api({ action: "delete", id: b.getAttribute("data-id") }).then(function (d) { render(d.list); renderRcp(d.recipients); }, function (e) { toast(e.message); });
       };
     });
   }
 
   function load() {
-    api({ action: "list" }).then(function (d) { render(d.list); }, function (e) { $("rList").innerHTML = '<div class="error">' + esc(e.message) + "</div>"; });
+    api({ action: "list" }).then(function (d) { render(d.list); renderRcp(d.recipients); }, function (e) {
+      $("rList").innerHTML = '<div class="error">' + esc(e.message) + "</div>";
+      $("rWho").innerHTML = '<div class="error">' + esc(e.message) + "</div>";
+      $("rRcp").innerHTML = "";
+    });
   }
 
   function updatePreview() {
@@ -405,13 +470,24 @@
   $("rVisit").onchange = updatePreview;
   $("rKey").value = key();
   $("rSaveKey").onclick = function () { try { localStorage.setItem("rKey", $("rKey").value.trim()); } catch (e) {} toast("已儲存"); load(); };
-  $("rTest").onclick = function () { api({ action: "test" }).then(function (d) { toast(d.message); }, function (e) { toast(e.message); }); };
+  $("rAddRcp").onclick = function () {
+    var name = $("rName").value.trim(), id = $("rLineId").value.trim();
+    if (!name || !id) { toast("請輸入名字和 LINE ID"); return; }
+    api({ action: "addRecipient", name: name, lineId: id }).then(function (d) {
+      var before = recipients.map(function (x) { return x.id; });
+      renderRcp(d.recipients);
+      recipients.forEach(function (x) { if (before.indexOf(x.id) < 0 && picked.indexOf(x.id) < 0) picked.push(x.id); });
+      renderRcp(d.recipients);
+      $("rName").value = ""; $("rLineId").value = ""; toast("已新增 " + name);
+    }, function (e) { toast(e.message); });
+  };
   $("rAdd").onclick = function () {
     var v = $("rVisit").value;
     if (!v) { toast("請先選入園日期"); return; }
+    if (!picked || !picked.length) { toast("請選擇要傳給誰"); return; }
     $("rAdd").disabled = true;
-    api({ action: "add", item: rItem, visit: v, note: $("rNote").value }).then(function (d) {
-      render(d.list); $("rNote").value = ""; toast("已加入提醒，開賣前一天 21:00 會收到 LINE");
+    api({ action: "add", item: rItem, visit: v, note: $("rNote").value, to: picked.join(",") }).then(function (d) {
+      render(d.list); renderRcp(d.recipients); $("rNote").value = ""; toast("已加入提醒，開賣前一天 21:00 會傳 LINE");
     }, function (e) { toast(e.message); }).then(function () { $("rAdd").disabled = false; });
   };
 })();
