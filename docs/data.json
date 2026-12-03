@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-03 00:50",
+ "generated_at": "2026-12-03 19:38",
  "window": [
   "2026-11-26",
   "2027-07-31"
@@ -440,24 +440,18 @@
    "url": "https://www.legoland.jp/zh-hant/operation/info/closed/",
    "items": [
     {
-     "text": "Lloyd's Spinjitzu Spinners May 16, 2025 - For the time being",
+     "text": "Anchors Away! November 30, 2026 - December 11, 2026 Lloyd's Spinjitzu Spinners May 16, 2025 -February 18, 2027",
      "periods": [
       [
        "2025-05-16",
-       null
-      ]
-     ],
-     "text_zh": "Lloyd旋轉柔術旋轉器 2025/5/16 - 暫停期間未定"
-    },
-    {
-     "text": "Anchors Away! November 30, 2026 - December 11, 2026",
-     "periods": [
+       "2027-02-18"
+      ],
       [
        "2026-11-30",
        "2026-12-11"
       ]
      ],
-     "text_zh": "拋錨 2026/11/30 - 2026/12/11"
+     "text_zh": "拋錨 2026/11/30 - 2026/12/11 Lloyd旋轉柔術旋轉器 2025/5/16 -2027/2/18"
     }
    ],
    "status": "ok"
