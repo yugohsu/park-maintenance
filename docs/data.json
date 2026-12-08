@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-08 15:08",
+ "generated_at": "2026-12-09 05:23",
  "window": [
-  "2026-12-01",
-  "2027-08-05"
+  "2026-12-02",
+  "2027-08-06"
  ],
  "parks": [
   {
@@ -10,16 +10,6 @@
    "name": "長島溫泉樂園",
    "url": "https://www.nagashima-onsen.co.jp/spaland/attraction/status.html#attraction01",
    "items": [
-    {
-     "text": "ケロヨンジャンプ",
-     "periods": [
-      [
-       "2026-12-01",
-       "2026-12-01"
-      ]
-     ],
-     "text_zh": "青蛙跳"
-    },
     {
      "text": "カイトフライヤー",
      "periods": [
@@ -437,16 +427,6 @@
    "name": "鈴鹿賽道樂園",
    "url": "https://www.suzukacircuit.jp/park/schedule/",
    "items": [
-    {
-     "text": "プッチパレード（14:00営業終了）",
-     "periods": [
-      [
-       "2026-12-01",
-       "2026-12-01"
-      ]
-     ],
-     "text_zh": "普奇遊行（14:00結束營業）"
-    },
     {
      "text": "プッチパレード（終日運休）",
      "periods": [
