@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-10 17:43",
+ "generated_at": "2026-12-11 10:39",
  "window": [
-  "2026-12-03",
-  "2027-08-07"
+  "2026-12-04",
+  "2027-08-08"
  ],
  "parks": [
   {
@@ -10,16 +10,6 @@
    "name": "長島溫泉樂園",
    "url": "https://www.nagashima-onsen.co.jp/spaland/attraction/status.html#attraction01",
    "items": [
-    {
-     "text": "メリーゴーランド",
-     "periods": [
-      [
-       "2026-12-03",
-       "2026-12-03"
-      ]
-     ],
-     "text_zh": "旋轉木馬"
-    },
     {
      "text": "モトクロス",
      "periods": [
