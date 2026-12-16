@@ -141,6 +141,12 @@
   .lv-src { padding: 0 16px 10px; font-size: 15px; color: #6A7B98; }
   .lv-src a { color: var(--blue); }
   .lv-load { padding: 18px 16px; color: var(--blue); font-size: 19px; }
+  .ng-bar { display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid var(--line); }
+  .ng-bar button { flex: 1; font: inherit; font-size: 18px; padding: 10px; border-radius: 999px; border: 2px solid var(--blue); background: #fff; color: var(--blue); }
+  .ng-frame { display: block; width: 100%; height: 72vh; border: 0; background: #E8F0FC; }
+  #ngMap.full { position: fixed; inset: 0; z-index: 50; margin: 0; border-radius: 0; display: flex; flex-direction: column; }
+  #ngMap.full .ng-frame { flex: 1; height: auto; }
+  #ngMap.full .ng-bar { padding-top: calc(10px + env(safe-area-inset-top)); }
 </style>
 </head>
 <body>
@@ -159,6 +165,12 @@
   <div id="tab-live">
     <div class="lv-top"><button class="go" id="lvGo">重新整理</button></div>
     <div class="lv-time" id="lvTime">讀取中…</div>
+    <section class="card lv-park" id="ngMap">
+      <div class="park-head"><span>長島溫泉樂園 即時地圖</span><span class="pill open">官方即時</span></div>
+      <div class="lv-note">地圖上會直接標出「暫停」「已關閉」和等候時間，點設施可以看詳細狀態</div>
+      <div id="ngBody"></div>
+      <div class="ng-bar"><button id="ngFull">全螢幕</button><button id="ngToggle">收起地圖</button></div>
+    </section>
     <div id="lvList"></div>
     <div class="bottom hidden" id="lvActions"><button id="lvCopy">複製狀態（貼 LINE）</button></div>
     <section class="card hidden" id="lvSetup" style="margin-top:16px">
@@ -634,11 +646,10 @@
     }).map(function (it) { return { zh: it.text_zh || it.text, ja: it.text, state: "stop" }; });
     var notes = ["這個樂園的官網不接受自動即時查詢，這裡是今天預定休止的設施（每天自動更新兩次，" + d.generated_at + " 更新）"];
     if (!rides.length) notes.push("今天沒有預定休止的設施");
-    if (id === "nagashima") notes.push("想看每個設施現在有沒有運轉、等多久，請點下方「開啟官方即時地圖」");
+    if (id === "nagashima") notes.push("每個設施現在的運轉狀態和等候時間，請看上方的即時地圖");
     return {
       ok: true, fallback: true, status: "unknown", checked: d.generated_at.slice(11), rides: rides, notes: notes,
-      url: id === "nagashima" ? "https://platinumaps.jp/d/nagashima-resort" : pk.url,
-      linkText: id === "nagashima" ? "開啟官方即時地圖" : ""
+      url: pk.url, linkText: ""
     };
   }
 
@@ -715,6 +726,34 @@
     try { localStorage.setItem("liveApi", v); } catch (e) {}
     toast("已儲存"); load(true);
   };
+
+  // 長島官方即時地圖（中文版）直接嵌在頁面裡，只建立一次，自動更新時不會重新載入
+  var NG_MAP = "https://platinumaps.jp/d/nagashima-resort?culture=zh-tw";
+  var ngOpen = true;
+  try { ngOpen = localStorage.getItem("ngMap") !== "off"; } catch (e) {}
+  function ngRender() {
+    var body = $("ngBody");
+    if (ngOpen && !body.firstChild) {
+      var f = document.createElement("iframe");
+      f.className = "ng-frame"; f.src = NG_MAP; f.title = "長島溫泉樂園 即時地圖";
+      f.setAttribute("allow", "geolocation");
+      body.appendChild(f);
+    } else if (!ngOpen) body.innerHTML = "";
+    $("ngToggle").textContent = ngOpen ? "收起地圖" : "打開地圖";
+    $("ngFull").classList.toggle("hidden", !ngOpen);
+  }
+  $("ngToggle").onclick = function () {
+    ngOpen = !ngOpen;
+    try { localStorage.setItem("ngMap", ngOpen ? "on" : "off"); } catch (e) {}
+    if (!ngOpen) $("ngMap").classList.remove("full");
+    ngRender();
+  };
+  $("ngFull").onclick = function () {
+    var full = $("ngMap").classList.toggle("full");
+    $("ngFull").textContent = full ? "縮小" : "全螢幕";
+    document.body.style.overflow = full ? "hidden" : "";
+  };
+  ngRender();
 
   window.LIVE_LOAD = function () { load(false); };
   // 畫面在「即時狀態」分頁時，每 2 分鐘自動更新
