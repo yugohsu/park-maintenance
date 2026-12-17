@@ -203,7 +203,85 @@ function liveLegoland(p) {
   if (!anyToday) res.status = "unknown";
   else res.status = openCount > 0 ? "open" : "allstop";
   res.notes.push("樂高沒有公開今日營業時間，請以官網營業日曆為準");
+  try { res.shows = legoShows(); } catch (e) { res.showsError = "表演時刻暫時讀不到，請看官網"; }
   return res;
+}
+
+// ============================================================================
+// 樂高樂園：今日表演／4D 電影時刻（官網「ショースケジュール」月曆表）
+// ============================================================================
+var SHOW_SCHEDULE_URL = "https://www.legoland.jp/operation/info/show-schedule/";
+var SHOW_NAMES = [
+  [/ニンジャゴー/, "樂高旋風忍者 現場秀"],
+  [/パレス.?シネマ/, "殿堂影院 4D 電影"],
+  [/ホプシー/, "和霍普西一起玩！"],
+  [/またきてマーチ/, "歡送遊行「再來玩進行曲」"],
+  [/トナカイ/, "馴鹿送來的溫馨聖誕禮物"]
+];
+
+function legoShows() {
+  var t = today();
+  var cache = CacheService.getScriptCache();
+  var key = "lego_shows_" + t.str;
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var list = parseLegoShows(fetchText(SHOW_SCHEDULE_URL), t.y, t.m, t.d);
+  var out = { url: SHOW_SCHEDULE_URL, found: !!list, items: [] };
+  if (list) {
+    var need = [];
+    list.forEach(function (s) {
+      for (var i = 0; i < SHOW_NAMES.length; i++) if (SHOW_NAMES[i][0].test(s.ja)) { s.zh = SHOW_NAMES[i][1]; break; }
+      if (!s.zh) need.push(s);
+      if (/パレス.?シネマ/.test(s.ja)) s.films = palaceFilms();
+    });
+    need.forEach(function (s) { try { s.zh = LanguageApp.translate(s.ja, "ja", "zh-TW"); } catch (e) {} });
+    out.items = list;
+  }
+  try { cache.put(key, JSON.stringify(out), 3 * 3600); } catch (e) {}
+  return out;
+}
+
+// 解析月曆表：表頭是代號（N、P…），說明列是「N：表演名稱」，每一天一列
+function parseLegoShows(html, y, m, d) {
+  var parts = html.split(/class="accordion-item"/).slice(1);
+  for (var k = 0; k < parts.length; k++) {
+    var part = parts[k];
+    var ym = /(\d{4})年(\d{1,2})月/.exec(part);
+    if (!ym || +ym[1] !== y || +ym[2] !== m) continue;
+    var cols = [], names = {}, rows = part.match(/<tr[\s\S]*?<\/tr>/g) || [];
+    for (var i = 0; i < rows.length; i++) {
+      var cells = [], cm, re = /<td[^>]*>([\s\S]*?)<\/td>/g;
+      while ((cm = re.exec(rows[i]))) cells.push(stripTags(cm[1]).trim());
+      if (!cells.length) continue;
+      if (!cols.length && cells.length > 1 && cells.slice(1).every(function (c) { return /^[A-Z]$/.test(c); })) { cols = cells.slice(1); continue; }
+      var lg = cells.join("\n").match(/^[A-Z]\s*[：:]\s*.+$/gm);
+      if (lg && !/^\d/.test(cells[0])) {
+        lg.forEach(function (l) { var mm = /^([A-Z])\s*[：:]\s*(.+)$/.exec(l); names[mm[1]] = mm[2].trim(); });
+        continue;
+      }
+      var dm = /^(\d{1,2})(?:\D|$)/.exec(cells[0]);
+      if (!dm || +dm[1] !== d) continue;
+      return cols.map(function (c, j) {
+        return { key: c, ja: names[c] || c, times: (cells[j + 1] || "").match(/\d{1,2}:\d{2}/g) || [] };
+      });
+    }
+  }
+  return null;
+}
+
+// 殿堂影院目前上映的 4D 片單（官網中文介紹頁）
+function palaceFilms() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get("lego_films");
+  if (hit) return JSON.parse(hit);
+  var films = [];
+  try {
+    var txt = stripTags(fetchText("https://www.legoland.jp/zh-hant/resort-guide/legoland/attractions/palace-cinema/"));
+    var m = /上演影片\n([\s\S]*?)\n查看/.exec(txt);
+    if (m) films = m[1].split("\n").map(function (x) { return x.trim(); }).filter(function (x) { return x && x.length < 40; });
+  } catch (e) {}
+  try { cache.put("lego_films", JSON.stringify(films), 12 * 3600); } catch (e) {}
+  return films;
 }
 
 var LEGO_MAIN = /The Dragon|Lost Kingdom|Observation Tower|Submarine|Splash Battle|Driving School|Merlin's Flying|Flying NINJAGO|Kai's Sky|Cargo Ace|S\.Q\.U\.I\.D|Coast Guard|Beetle Bounce|DUPLO® Express/i;
