@@ -114,6 +114,11 @@
   /* ===== 即時狀態 ===== */
   .lv-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
   .lv-top .go { flex: 1; margin: 0; }
+  .pk-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; margin-bottom: 12px;
+    background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,32,91,.08); }
+  .pk-pick button { font: inherit; font-size: 19px; font-weight: 700; padding: 10px 0; border: 0; border-radius: 999px;
+    background: transparent; color: var(--blue); white-space: nowrap; }
+  .pk-pick button.on { background: var(--yellow); color: var(--navy); }
   .lv-time { text-align: center; font-size: 16px; color: #4B5F86; margin: 8px 0 16px; }
   .lv-park .park-head { font-size: 22px; padding: 14px 16px; }
   .pill { display: inline-block; border-radius: 999px; padding: 4px 16px; font-size: 19px; white-space: nowrap; }
@@ -174,9 +179,12 @@
   </div>
 
   <div id="tab-live">
+    <div class="pk-pick" id="pkPick">
+      <button data-pk="all">全部</button><button data-pk="nagashima">長島</button><button data-pk="legoland">樂高</button><button data-pk="suzuka">鈴鹿</button><button data-pk="hirakata">枚方</button>
+    </div>
     <div class="lv-top"><button class="go" id="lvGo">重新整理</button></div>
     <div class="lv-time" id="lvTime">讀取中…</div>
-    <section class="card lv-park" id="ngMap">
+    <section class="card lv-park" id="ngMap" data-park="nagashima">
       <div class="park-head"><span>長島溫泉樂園 即時地圖</span><span class="pill open">官方即時</span></div>
       <div class="lv-note">地圖上會直接標出「暫停」「已關閉」和等候時間，點設施可以看詳細狀態</div>
       <div id="ngBody"></div>
@@ -603,7 +611,7 @@
   function renderPark(id) {
     var p = results[id];
     var name = PARK_NAMES[id];
-    var html = '<section class="card lv-park"><div class="park-head"><span>' + esc(name) + "</span>";
+    var html = '<section class="card lv-park" data-park="' + id + '"><div class="park-head"><span>' + esc(name) + "</span>";
     if (!p) return html + '</div><div class="lv-load">讀取中…</div></section>';
     if (!p.ok && fallback(id)) p = fallback(id);
     if (!p.ok) {
@@ -713,8 +721,30 @@
     };
   }
 
+  // 上方快速選樂園：只顯示選到的樂園（選擇會記住）
+  var pick = "all";
+  try { pick = localStorage.getItem("livePick") || "all"; } catch (e) {}
+  function applyPick() {
+    Array.prototype.forEach.call(document.querySelectorAll("#pkPick button"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-pk") === pick);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#tab-live [data-park]"), function (el) {
+      el.classList.toggle("hidden", pick !== "all" && el.getAttribute("data-park") !== pick);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#pkPick button"), function (b) {
+    b.onclick = function () {
+      pick = b.getAttribute("data-pk");
+      try { localStorage.setItem("livePick", pick); } catch (e) {}
+      applyPick();
+      window.scrollTo(0, 0);
+    };
+  });
+  applyPick();
+
   function renderAll() {
     $("lvList").innerHTML = PARK_IDS.map(renderPark).join("");
+    applyPick();
     Array.prototype.forEach.call(document.querySelectorAll("[data-more]"), function (b) {
       b.onclick = function () { var id = b.getAttribute("data-more"); expanded[id] = !expanded[id]; renderAll(); };
     });
