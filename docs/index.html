@@ -956,6 +956,9 @@
     }).then(function (data) {
       return ngNames(data).then(function (names) {
         var today = jpDate(new Date()), rides = [], seen = {};
+        // 官方只有在「關閉」「暫停」時才會打標記；只要今天園內有任何設施更新過，就表示已開園，
+        // 沒被標記的設施就是正常運行（等候時間沒更新的，就只顯示運行中）
+        var parkOpen = data.some(function (w) { return w.waitingTimeUpdatedAt && jpDate(new Date(w.waitingTimeUpdatedAt)) === today; });
         data.forEach(function (w) {
           var n = names[w.spotId];
           if (!n || !w.statusType || NG_SKIP.test(n.ja)) return;
@@ -976,15 +979,15 @@
           }
           if (!r.zh) r.zh = ngClean(n.zh) || ja;
           if (w.isTemporallyClosed) r.state = "stop";
-          else if (!isToday) r.state = "nodata";
           else if (w.isTemporallyPaused) r.state = "pause";
-          else { r.state = "run"; if (w.waitingTimeVisible && w.waitingTime > 0) r.wait = w.waitingTime; }
+          else if (!parkOpen) r.state = "nodata";
+          else { r.state = "run"; if (isToday && w.waitingTimeVisible && w.waitingTime > 0) r.wait = w.waitingTime; }
           if (isToday) r.text = "更新 " + twTime(upd);
           rides.push(r);
         });
         var live = rides.filter(function (r) { return r.state !== "nodata"; });
         var status = !live.length ? "unknown" : live.some(function (r) { return r.state === "run"; }) ? "open" : "allstop";
-        var notes = ["資料直接來自長島官方數位地圖，「今日無資料」表示今天還沒更新（通常是還沒開園）"];
+        var notes = ["資料直接來自長島官方數位地圖：有標「停止」「暫停」以外的設施都在運行；沒有顯示等候時間的，表示官方今天沒有公布等候時間"];
         var fb = fallback("nagashima");
         if (fb && fb.rides.length) notes.push("今天預定休止：" + fb.rides.map(function (x) { return x.zh; }).join("、"));
         return { ok: true, status: status, rides: rides, notes: notes, checked: twTime(new Date()),
