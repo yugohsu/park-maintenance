@@ -146,6 +146,20 @@
   .lv-src { padding: 0 16px 10px; font-size: 15px; color: #6A7B98; }
   .lv-src a { color: var(--blue); }
   .lv-load { padding: 18px 16px; color: var(--blue); font-size: 19px; }
+  .no { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px;
+    padding: 0 6px; border-radius: 999px; color: #fff; font-size: 17px; font-weight: 700; }
+  .c-T { background: #1E88E5; } .c-E { background: #E0337A; } .c-K { background: #2E9D4C; }
+  .cat-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); background: #F6F9FE; }
+  .cat-h span { border-radius: 999px; padding: 4px 14px; color: #fff; font-size: 18px; font-weight: 700; }
+  .cat-h small { font-size: 16px; color: #4B5F86; }
+  .nt-btn { display: block; width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 12px; margin: 0 0 8px;
+    border-radius: 999px; border: 2px solid var(--blue); background: #fff; color: var(--blue); }
+  .nt-btn.on { background: var(--blue); color: #fff; }
+  .nt-banner { position: fixed; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 60;
+    background: var(--yellow); color: var(--navy); border-radius: 20px; padding: 16px; box-shadow: 0 6px 24px rgba(0,32,91,.35); }
+  .nt-banner b { display: block; font-size: 24px; line-height: 1.35; white-space: pre-line; }
+  .nt-banner button { margin-top: 12px; width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 12px;
+    border: 0; border-radius: 999px; background: var(--blue); color: #fff; }
   .sh-next { margin: 4px 12px 10px; padding: 12px 14px; border-radius: 16px; background: var(--yellow); color: var(--navy); }
   .sh-next b { display: block; font-size: 26px; line-height: 1.25; }
   .sh-next span { font-size: 18px; }
@@ -183,6 +197,8 @@
       <button data-pk="all">全部</button><button data-pk="nagashima">長島</button><button data-pk="legoland">樂高</button><button data-pk="suzuka">鈴鹿</button><button data-pk="hirakata">枚方</button>
     </div>
     <div class="lv-top"><button class="go" id="lvGo">重新整理</button></div>
+    <button class="nt-btn" id="ntBtn">開啟「恢復運行」通知</button>
+    <div class="nt-banner hidden" id="ntBanner"><b id="ntText"></b><button id="ntOk">知道了</button></div>
     <div class="lv-time" id="lvTime">讀取中…</div>
     <section class="card lv-park" id="ngMap" data-park="nagashima">
       <div class="park-head"><span>長島溫泉樂園 即時地圖</span><span class="pill open">官方即時</span></div>
@@ -605,7 +621,8 @@
   function rideRow(r) {
     var zh = r.zh || r.ja || r.en, orig = r.ja || r.en;
     var sub = (zh !== orig ? orig : "") + (r.text && r.state !== "info" ? (zh !== orig ? "｜" : "") + r.text : "");
-    return '<div class="ride"><div class="nm">' + esc(zh) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>" + rideState(r)[0] + "</div>";
+    var badge = r.cat ? '<span class="no c-' + r.cat + '">' + (r.no || "") + "</span>" : "";
+    return '<div class="ride">' + badge + '<div class="nm">' + esc(zh) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>" + rideState(r)[0] + "</div>";
   }
 
   function renderPark(id) {
@@ -643,7 +660,14 @@
       html += '<div class="lv-sub">目前沒有停止中的設施</div>';
     }
     if (rest.length) {
-      if (expanded[id]) html += '<div class="lv-sub">其他設施</div>' + rest.map(rideRow).join("");
+      if (expanded[id] && rest.some(function (r) { return r.cat; })) {
+        CATS.forEach(function (c) {
+          var g = rest.filter(function (r) { return (r.cat || "K") === c[0]; })
+            .sort(function (a, b) { return (a.no || 99) - (b.no || 99); });
+          if (!g.length) return;
+          html += '<div class="cat-h"><span class="c-' + c[0] + '">' + c[1] + "</span><small>" + c[2] + "</small></div>" + g.map(rideRow).join("");
+        });
+      } else if (expanded[id]) html += '<div class="lv-sub">其他設施</div>' + rest.map(rideRow).join("");
       html += '<button class="lv-more" data-more="' + id + '">' + (expanded[id] ? "收起" : "看全部設施（" + rest.length + " 個，含等候時間）") + "</button>";
     }
     (p.notes || []).forEach(function (n) { html += '<div class="lv-note">' + esc(n) + "</div>"; });
@@ -769,7 +793,7 @@
     var left = PARK_IDS.length;
     PARK_IDS.forEach(function (id) {
       var job = id === "nagashima" ? loadNagashima().catch(function () { return viaApi(id); }) : viaApi(id);
-      job.then(function (r) { results[id] = r; }).catch(function () {
+      job.then(function (r) { var prev = results[id]; results[id] = r; checkReopen(id, prev, r); }).catch(function () {
         results[id] = { ok: false, error: "連不上即時狀態服務，請稍後再試", url: "" };
       }).then(function () {
         renderAll();
@@ -777,11 +801,71 @@
           loading = false;
           $("lvGo").disabled = false; $("lvGo").textContent = "重新整理";
           var d = new Date();
-          $("lvTime").textContent = "最後更新 " + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes() + "（每 2 分鐘自動更新）";
+          $("lvTime").textContent = "最後更新 " + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes() + "（每 1 分鐘自動更新）";
         }
       });
     });
   }
+
+  // ===== 恢復運行通知：原本停止／暫停的設施變成運行中，就跳出提醒（網頁要開著）=====
+  var ntOn = false, audio = null, wake = null;
+  try { ntOn = localStorage.getItem("ntOn") === "1"; } catch (e) {}
+  function ntButton() {
+    $("ntBtn").classList.toggle("on", ntOn);
+    $("ntBtn").textContent = ntOn ? "「恢復運行」通知：已開啟（再按關閉）" : "開啟「恢復運行」通知";
+  }
+  function keepAwake() {   // 通知開啟時讓螢幕不要自動變暗（手機有支援才有效）
+    if (!ntOn || document.hidden || wake || !navigator.wakeLock) return;
+    navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }).catch(function () {});
+  }
+  function beep() {
+    try {
+      if (!audio) return;
+      [0, 0.35, 0.7].forEach(function (t) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.3, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.3);
+        o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3);
+      });
+    } catch (e) {}
+  }
+  function rideKey(r) { return r.ja || r.en || r.zh; }
+  function checkReopen(id, prev, next) {
+    if (!ntOn || !prev || !prev.ok || prev.fallback || !next || !next.ok || next.fallback) return;
+    var before = {};
+    (prev.rides || []).forEach(function (r) { before[rideKey(r)] = r.state; });
+    var back = (next.rides || []).filter(function (r) {
+      var b = before[rideKey(r)];
+      return r.state === "run" && (b === "stop" || b === "pause");
+    }).map(function (r) { return (r.zh || r.ja || r.en) + (r.wait ? "（等 " + r.wait + " 分）" : ""); });
+    if (!back.length) return;
+    var msg = PARK_NAMES[id] + "：" + back.join("、") + " 恢復運行了！";
+    var box = $("ntBanner");
+    $("ntText").textContent = box.classList.contains("hidden") ? msg : $("ntText").textContent + "\n" + msg;
+    box.classList.remove("hidden");
+    beep();
+    try { if (navigator.vibrate) navigator.vibrate([300, 120, 300]); } catch (e) {}
+    try { if (window.Notification && Notification.permission === "granted") new Notification("設施恢復運行", { body: msg }); } catch (e) {}
+  }
+  $("ntOk").onclick = function () { $("ntBanner").classList.add("hidden"); $("ntText").textContent = ""; };
+  $("ntBtn").onclick = function () {
+    ntOn = !ntOn;
+    try { localStorage.setItem("ntOn", ntOn ? "1" : "0"); } catch (e) {}
+    if (ntOn) {
+      try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+      try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+      keepAwake();
+      toast("已開啟：網頁開著時，設施恢復運行會響鈴提醒");
+    } else if (wake) { try { wake.release(); } catch (e) {} }
+    ntButton();
+  };
+  // 手機要先點一下畫面才能發出聲音，所以任何一次點擊都順便準備好提示音
+  document.addEventListener("click", function () {
+    if (ntOn && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (audio && audio.state === "suspended") audio.resume();
+  }, true);
+  document.addEventListener("visibilitychange", keepAwake);
+  ntButton(); keepAwake();
 
   function viaApi(id) {
     return fetch(api() + "?park=" + id + "&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
@@ -791,7 +875,7 @@
 
   // ===== 長島：手機直接讀官方數位地圖的即時資料（每個設施的運行／暫停／休止、等候時間）=====
   var NG_API = "https://platinumaps.jp/map/api/maps/827/";
-  var NG_SKIP = /[｜|【]|ショップ|料理|ゲーム|ギャラリー|ひろば|Restaurant|Food/;
+  var NG_SKIP = /[｜|【]|ショップ|料理|アーケードゲーム|ひろば|Restaurant|Food/;
   var NG_ZH = {
     "スチールドラゴン2000": "鐵龍2000", "アクロバット": "特技飛行", "白鯨": "白鯨", "スターフライヤー": "星際飛行",
     "ジャイアントフリスビー": "超級飛盤", "スペースショット": "太空梭", "フライングカーペット": "飛天魔毯",
@@ -809,6 +893,30 @@
     "ふわふわドーム": "軟綿綿彈跳屋", "レッツゴートーマス": "湯瑪士小火車", "ウォーターエース": "水上王牌",
     "こども自動車": "兒童駕駛車", "ゴーカート": "卡丁車", "ピーターラビットスカイライナー": "彼得兔空中列車"
   };
+  // 依導遊地圖的顏色分類與編號：T＝Thrill&Speed（藍）、E＝Enjoy&Fantasy（粉紅）、K＝Kids Town（綠）
+  var CATS = [["T", "刺激與速度", "Thrill & Speed"], ["E", "歡樂與夢幻", "Enjoy & Fantasy"], ["K", "兒童區", "Kids Town"]];
+  var NG_MAP = {
+    "白鯨": ["T", 1, "白鯨"], "スチールドラゴン2000": ["T", 2, "鐵龍2000"], "アクロバット": ["T", 3, "特技飛行"],
+    "嵐": ["T", 4, "暴風"], "スターフライヤー": ["T", 5, "星際飛行"], "ジャイアントフリスビー": ["T", 6, "超級飛盤"],
+    "スペースショット": ["T", 7, "太空梭"], "コークスクリュー": ["T", 8, "絕叫飛車"], "フライングカーペット": ["T", 9, "飛天魔毯"],
+    "シャトルループ": ["T", 10, "超炫飛車"], "パラトルーパー": ["T", 11, "五彩降落傘"], "ジャンボバイキング": ["T", 12, "巨無霸海盜船"],
+    "ジェットコースター": ["T", 13, "雲霄飛車"], "ダブルワイルドマウス": ["T", 14, "飛天滑鼠"], "ルーピングスター": ["T", 15, "螺旋飛車"],
+    "シュートザシュート": ["T", 16, "激流湧進"], "フリーフォール": ["T", 17, "自由落體"],
+    "ウェーブスウィンガー": ["E", 1, "新旋轉鞦韆"], "ジェットスキー": ["E", 2, "摩托艇"], "ロックンロール": ["E", 3, "旋轉搖滾"],
+    "テレコンバット": ["E", 5, "空中戰機"], "大観覧車オーロラ": ["E", 6, "極光大摩天輪"], "お化け屋敷": ["E", 7, "鬼屋"],
+    "ピーターラビットコースター": ["K", 2, "彼得兔滑車"], "こども急流すべり": ["K", 3, "兒童激流滑水"],
+    "マジックバイク": ["K", 5, "魔術輕騎"], "くるくるヘリコプター": ["K", 7, "迴旋直升機"], "おでかけてんとうむし": ["K", 8, "甲殼蟲外出"],
+    "ダックス": ["K", 9, "臘腸狗"], "ウォーターショット": ["K", 10, "水槍戰士"], "あしかさんのサーカス": ["K", 11, "海獅先生的馬戲團"],
+    "チルドレンコースター": ["K", 12, "小小飛車"], "メリーゴーランド": ["K", 13, "旋轉木馬"], "バイキング": ["K", 14, "海盜船"],
+    "ケロヨンジャンプ": ["K", 15, "青蛙跳"], "バルーンレース": ["K", 16, "熱氣球"], "ふわふわドーム": ["K", 17, "軟綿綿巨蛋"],
+    "そらとぶぞうさん": ["K", 18, "飛天大象先生"], "レッドバロン": ["K", 19, "紅色戰士機"], "モトクロス": ["K", 20, "摩托車越野賽"],
+    "レッツゴートーマス": ["K", 21, "Let's go Thomas"], "ウォーターエース": ["K", 22, "水上踏車"], "ゴーカート": ["K", 23, "小小賽車"],
+    "ティーカップ": ["K", 24, "快樂轉杯"], "ピーターラビットスカイライナー": ["K", 25, "彼得兔空中纜車"], "汽車": ["K", 26, "蒸氣火車"],
+    "サーキット2000": ["K", 27, "環道2000"], "ブランブラン": ["K", 28, "盪盪鞦韆"], "牧場deバンバン": ["K", 29, "FARM de BANG BANG!"],
+    "こども自動車": ["K", 30, "兒童小小汽車"], "シューティングギャラリー": ["K", 31, "射擊場"], "釣りスピリッツ": ["K", 32, "Nagashima Tsuri Spirits"],
+    "スピンボート": ["K", 0, "旋轉船"]
+  };
+  var NG_MAP_KEYS = Object.keys(NG_MAP).sort(function (a, b) { return b.length - a.length; });
   var NG_KEYS = Object.keys(NG_ZH).sort(function (a, b) { return b.length - a.length; });
   function ngKey(x) { return String(x).replace(/[\s　・･]/g, "").replace(/[（(][^）)]*[）)]/g, ""); }
   function ngClean(t) { return String(t || "").replace(/^[★☆\s]+/, "").replace(/[（(][A-Za-z\s]+[）)]$/, "").trim(); }
@@ -857,7 +965,12 @@
           var upd = w.waitingTimeUpdatedAt ? new Date(w.waitingTimeUpdatedAt) : null;
           var isToday = upd && jpDate(upd) === today;
           var r = { ja: ja };
-          for (var i = 0; i < NG_KEYS.length; i++) {
+          for (var q = 0; q < NG_MAP_KEYS.length; q++) {
+            var mk = NG_MAP_KEYS[q], hitMap = mk === "嵐" ? k === "嵐" : k.indexOf(ngKey(mk)) >= 0;
+            if (hitMap) { r.cat = NG_MAP[mk][0]; r.no = NG_MAP[mk][1] || ""; r.zh = NG_MAP[mk][2]; break; }
+          }
+          if (!r.cat) r.cat = "K";
+          for (var i = 0; i < NG_KEYS.length && !r.zh; i++) {
             var nk = ngKey(NG_KEYS[i]);
             if (NG_KEYS[i] === "嵐" ? k === "嵐" : k.indexOf(nk) >= 0) { r.zh = NG_ZH[NG_KEYS[i]]; break; }
           }
@@ -923,14 +1036,14 @@
   };
 
   // 長島官方即時地圖（中文版）直接嵌在頁面裡，只建立一次，自動更新時不會重新載入
-  var NG_MAP = "https://platinumaps.jp/d/nagashima-resort?culture=zh-tw";
+  var NG_MAP_URL = "https://platinumaps.jp/d/nagashima-resort?culture=zh-tw";
   var ngOpen = true;
   try { ngOpen = localStorage.getItem("ngMap") === "on"; } catch (e) {}
   function ngRender() {
     var body = $("ngBody");
     if (ngOpen && !body.firstChild) {
       var f = document.createElement("iframe");
-      f.className = "ng-frame"; f.src = NG_MAP; f.title = "長島溫泉樂園 即時地圖";
+      f.className = "ng-frame"; f.src = NG_MAP_URL; f.title = "長島溫泉樂園 即時地圖";
       f.setAttribute("allow", "geolocation");
       body.appendChild(f);
     } else if (!ngOpen) body.innerHTML = "";
@@ -959,7 +1072,7 @@
   // 畫面在「即時狀態」分頁時，每 2 分鐘自動更新
   timer = setInterval(function () {
     if (!document.hidden && !$("tab-live").classList.contains("hidden")) load(true);
-  }, 120000);
+  }, 60000);
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && !$("tab-live").classList.contains("hidden")) load(false);
   });
