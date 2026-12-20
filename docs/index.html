@@ -705,7 +705,7 @@
   // 官網擋掉即時查詢時，改用每天自動抓兩次的維修資料，列出今天的休止公告
   function fallback(id) {
     var d = window.PARK_DATA, p0 = results[id];
-    if (!d || !p0) return null;
+    if (!d) return null;
     var pk = d.parks.filter(function (x) { return x.id === id; })[0];
     if (!pk || pk.status !== "ok") return null;
     var t = new Date(), ymd = t.getFullYear() + "-" + (t.getMonth() < 9 ? "0" : "") + (t.getMonth() + 1) + "-" + (t.getDate() < 10 ? "0" : "") + t.getDate();
@@ -768,9 +768,8 @@
     if (!PARK_IDS.some(function (id) { return results[id]; })) renderAll();
     var left = PARK_IDS.length;
     PARK_IDS.forEach(function (id) {
-      fetch(url + "?park=" + id + "&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
-        results[id] = (d.parks && d.parks[0]) || { ok: false, error: d.error || "沒有資料" };
-      }).catch(function () {
+      var job = id === "nagashima" ? loadNagashima().catch(function () { return viaApi(id); }) : viaApi(id);
+      job.then(function (r) { results[id] = r; }).catch(function () {
         results[id] = { ok: false, error: "連不上即時狀態服務，請稍後再試", url: "" };
       }).then(function () {
         renderAll();
@@ -780,6 +779,101 @@
           var d = new Date();
           $("lvTime").textContent = "最後更新 " + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes() + "（每 2 分鐘自動更新）";
         }
+      });
+    });
+  }
+
+  function viaApi(id) {
+    return fetch(api() + "?park=" + id + "&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+      return (d.parks && d.parks[0]) || { ok: false, error: d.error || "沒有資料" };
+    });
+  }
+
+  // ===== 長島：手機直接讀官方數位地圖的即時資料（每個設施的運行／暫停／休止、等候時間）=====
+  var NG_API = "https://platinumaps.jp/map/api/maps/827/";
+  var NG_SKIP = /[｜|【]|ショップ|料理|ゲーム|ギャラリー|ひろば|Restaurant|Food/;
+  var NG_ZH = {
+    "スチールドラゴン2000": "鐵龍2000", "アクロバット": "特技飛行", "白鯨": "白鯨", "スターフライヤー": "星際飛行",
+    "ジャイアントフリスビー": "超級飛盤", "スペースショット": "太空梭", "フライングカーペット": "飛天魔毯",
+    "パラトルーパー": "五彩降落傘", "ジャンボバイキング": "巨無霸海盜船", "ジェットコースター": "雲霄飛車",
+    "ダブルワイルドマウス": "飛天滑鼠", "ワイルドマウス": "飛天滑鼠", "シュートザシュート": "激流湧進",
+    "フリーフォール": "自由落體", "ジェットスキー": "摩托艇", "ロックンロール": "旋轉搖滾",
+    "ウェーブスウィンガー": "旋轉鞦韆", "テレコンバット": "空中戰機", "大観覧車オーロラ": "極光大摩天輪",
+    "ピーターラビットコースター": "彼得兔滑車", "マジックバイク": "魔術輕騎", "スピンボート": "旋轉船",
+    "くるくるヘリコプター": "迴旋直升機", "ダックス": "臘腸狗", "ウォーターショット": "水槍戰士",
+    "あしかさんのサーカス": "海獅先生的馬戲團", "チルドレンコースター": "小小飛車", "メリーゴーランド": "旋轉木馬",
+    "バイキング": "海盜船", "ケロヨンジャンプ": "青蛙跳", "バルーンレース": "熱氣球", "そらとぶぞうさん": "飛天大象先生",
+    "レッドバロン": "紅色戰士機", "モトクロス": "摩托車越野賽", "ティーカップ": "快樂轉杯", "サーキット2000": "環道2000",
+    "ブランブラン": "盪盪鞦韆", "汽車": "蒸氣火車", "嵐": "暴風", "コークスクリュー": "開瓶器",
+    "シャトルループ": "穿梭循環", "ルーピングスター": "旋轉星星", "お化け屋敷": "鬼屋"
+  };
+  var NG_KEYS = Object.keys(NG_ZH).sort(function (a, b) { return b.length - a.length; });
+  function ngKey(x) { return String(x).replace(/[\s　・･]/g, "").replace(/[（(][^）)]*[）)]/g, ""); }
+  function ngClean(t) { return String(t || "").replace(/^[★☆\s]+/, "").replace(/[（(][A-Za-z\s]+[）)]$/, "").trim(); }
+  function jpDate(d) {
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function twTime(d) {
+    try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false }).format(d); }
+    catch (e) { return d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(); }
+  }
+
+  // 設施名稱表（日文＋官方中文）很大，一天只下載一次並記在手機裡
+  function ngNames(data) {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem("ngNames") || "null"); } catch (e) {}
+    var fresh = saved && Date.now() - saved.t < 86400000 &&
+      !data.some(function (w) { return w.statusType && !(w.spotId in saved.map); });
+    if (fresh) return Promise.resolve(saved.map);
+    var want = {};
+    data.forEach(function (w) { if (w.statusType) want[w.spotId] = true; });
+    function get(c) { return fetch("https://platinumaps.jp/map/maps/827/spots?culture=" + c).then(function (r) { return r.json(); }); }
+    return Promise.all([get("ja"), get("zh-tw").catch(function () { return { spots: [] }; })]).then(function (a) {
+      var map = {};
+      a[0].spots.forEach(function (s) { if (want[s.id]) map[s.id] = { ja: s.title, zh: "" }; });
+      a[1].spots.forEach(function (s) { if (map[s.id]) map[s.id].zh = s.title; });
+      data.forEach(function (w) { if (w.statusType && !(w.spotId in map)) map[w.spotId] = null; });
+      try { localStorage.setItem("ngNames", JSON.stringify({ t: Date.now(), map: map })); } catch (e) {}
+      return map;
+    });
+  }
+
+  function loadNagashima() {
+    return fetch(NG_API + "waitingtime?t=" + Date.now()).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (data) {
+      return ngNames(data).then(function (names) {
+        var today = jpDate(new Date()), rides = [], seen = {};
+        data.forEach(function (w) {
+          var n = names[w.spotId];
+          if (!n || !w.statusType || NG_SKIP.test(n.ja)) return;
+          var ja = ngClean(n.ja), k = ngKey(ja);
+          if (seen[k]) return;
+          seen[k] = true;
+          var upd = w.waitingTimeUpdatedAt ? new Date(w.waitingTimeUpdatedAt) : null;
+          var isToday = upd && jpDate(upd) === today;
+          var r = { ja: ja };
+          for (var i = 0; i < NG_KEYS.length; i++) {
+            var nk = ngKey(NG_KEYS[i]);
+            if (NG_KEYS[i] === "嵐" ? k === "嵐" : k.indexOf(nk) >= 0) { r.zh = NG_ZH[NG_KEYS[i]]; break; }
+          }
+          if (!r.zh) r.zh = ngClean(n.zh) || ja;
+          if (w.isTemporallyClosed) r.state = "stop";
+          else if (!isToday) r.state = "nodata";
+          else if (w.isTemporallyPaused) r.state = "pause";
+          else { r.state = "run"; if (w.waitingTimeVisible && w.waitingTime > 0) r.wait = w.waitingTime; }
+          if (isToday) r.text = "更新 " + twTime(upd);
+          rides.push(r);
+        });
+        var live = rides.filter(function (r) { return r.state !== "nodata"; });
+        var status = !live.length ? "unknown" : live.some(function (r) { return r.state === "run"; }) ? "open" : "allstop";
+        var notes = ["資料直接來自長島官方數位地圖，「今日無資料」表示今天還沒更新（通常是還沒開園）"];
+        var fb = fallback("nagashima");
+        if (fb && fb.rides.length) notes.push("今天預定休止：" + fb.rides.map(function (x) { return x.zh; }).join("、"));
+        return { ok: true, status: status, rides: rides, notes: notes, checked: twTime(new Date()),
+          url: "https://platinumaps.jp/d/nagashima-resort?culture=zh-tw", linkText: "開啟官方即時地圖" };
       });
     });
   }
@@ -829,7 +923,7 @@
   // 長島官方即時地圖（中文版）直接嵌在頁面裡，只建立一次，自動更新時不會重新載入
   var NG_MAP = "https://platinumaps.jp/d/nagashima-resort?culture=zh-tw";
   var ngOpen = true;
-  try { ngOpen = localStorage.getItem("ngMap") !== "off"; } catch (e) {}
+  try { ngOpen = localStorage.getItem("ngMap") === "on"; } catch (e) {}
   function ngRender() {
     var body = $("ngBody");
     if (ngOpen && !body.firstChild) {
