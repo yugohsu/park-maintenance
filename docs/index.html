@@ -615,8 +615,9 @@
   function api() { var u = LIVE_API; try { u = u || localStorage.getItem("liveApi") || ""; } catch (e) {} return u; }
 
   function rideState(r) {
-    if (r.state === "stop") return ['<span class="st stop">停止</span>', "停止"];
-    if (r.state === "pause") return ['<span class="st pause">暫停</span>', "暫停"];
+    if (r.state === "stop") return ['<span class="st stop">' + esc(r.label || "停止") + "</span>", r.label || "停止"];
+    if (r.state === "pause") return ['<span class="st pause">' + esc(r.label || "暫停") + "</span>", r.label || "暫停"];
+    if (r.state === "run" && r.label) return ['<span class="st run">' + esc(r.label) + "</span>", "運行中（" + r.label + "）"];
     if (r.state === "nodata") return ['<span class="st nodata">今日無資料</span>', "今日無資料"];
     if (r.state === "info") return ['<span class="st nodata">' + esc(r.text) + "</span>", r.text];
     if (r.wait != null && r.wait > 0) {
@@ -981,16 +982,76 @@
     });
   }
 
-  function loadNagashima() {
-    return fetch(NG_API + "waitingtime?t=" + Date.now()).then(function (r) {
+  // 官方的「狀態標籤」設定（休止中、点検中、10時～…），一天讀一次
+  function ngConfigs() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem("ngCfg") || "null"); } catch (e) {}
+    if (saved && Date.now() - saved.t < 86400000) return Promise.resolve(saved);
+    return fetch(NG_API + "options?culture=ja").then(function (r) { return r.json(); }).then(function (o) {
+      var out = { t: Date.now(), def: null, cfg: {} };
+      (o.crowdStatusConfigs || []).forEach(function (c) {
+        var labels = {};
+        (c.crowdStatusLabels || []).forEach(function (l) { if (l.shortName) labels[l.crowdStatusValue] = l.shortName; });
+        out.cfg[c.id] = { h: c.crowdStatusValidHours, labels: labels };
+        if (c.isDefault) out.def = c.id;
+      });
+      try { localStorage.setItem("ngCfg", JSON.stringify(out)); } catch (e) {}
+      return out;
+    });
+  }
+
+  var NG_LABEL_ZH = { "点検中": "點檢中", "中間点検中": "中間點檢中", "受付休止中": "暫停受理", "休止中": "休止中", "調整中": "調整中",
+    "CLOSED": "已關閉", "混雑なし": "不擁擠", "やや空き": "稍空", "ふつう": "普通", "やや混雑": "稍擁擠", "混雑": "擁擠" };
+
+  // 把官方狀態標籤換成：停止／暫停／運行中（和官方地圖一樣，超過有效時間的標籤就不算）
+  function crowdState(ci, cfgs, nowMin) {
+    if (!ci) return null;
+    if (ci.isTemporallyClosed) return { state: "stop" };
+    if (ci.isTemporallyPaused) return { state: "pause" };
+    if (ci.statusType !== 1 || ci.crowdStatusVisible === false || !ci.crowdStatus) return null;
+    var c = cfgs.cfg[ci.configId || cfgs.def];
+    if (!c) return null;
+    var hrs = typeof ci.crowdStatusValidHours === "number" ? ci.crowdStatusValidHours : c.h;
+    var upd = new Date(ci.crowdStatusUpdatedAt);
+    if (hrs > 0 && Date.now() - upd.getTime() > hrs * 3600000) return null;
+    var lb = c.labels[ci.crowdStatus];
+    if (!lb) return null;
+    var zh = NG_LABEL_ZH[lb] || lb, out = null;
+    if (/受付休止|点検|調整/.test(lb)) out = { state: "pause", label: zh };
+    else if (/休止|CLOSED|本日終了|受付終了|中止/.test(lb)) out = { state: "stop", label: zh };
+    else {
+      var t = /(\d{1,2})\s*(?:時|[:：])\s*(\d{2})?(?:分)?(半)?\s*～/.exec(lb);
+      if (t) {
+        var start = +t[1] * 60 + (t[3] ? 30 : +(t[2] || 0));
+        if (nowMin < start) out = { state: "pause", label: (t[1] + ":" + (t[3] ? "30" : (t[2] || "00"))) + " 開始" };
+      } else if (/混雑|空き|ふつう/.test(lb)) out = { state: "run", label: zh };
+    }
+    if (out) out.upd = upd;
+    return out;
+  }
+
+  function cdnJson(name) {
+    return fetch("https://cdn.platinumaps.jp/maps/827/" + name + "?t=" + Date.now()).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
-    }).then(function (data) {
+    }).then(function (j) { return j.items || j; });
+  }
+
+  function loadNagashima() {
+    var waitJob = cdnJson("waitingtime.json.gz").catch(function () {
+      return fetch(NG_API + "waitingtime?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    });
+    var crowdJob = cdnJson("crowdstatus.json.gz").catch(function () { return []; });
+    var cfgJob = ngConfigs().catch(function () { return { def: null, cfg: {} }; });
+    return Promise.all([waitJob, crowdJob, cfgJob]).then(function (all) {
+      var data = all[0], crowd = {}, cfgs = all[2];
+      all[1].forEach(function (c) { crowd[c.id] = c; });
       return ngNames(data).then(function (names) {
-        var today = jpDate(new Date()), rides = [], seen = {};
-        // 官方只有在「關閉」「暫停」時才會打標記；只要今天園內有任何設施更新過，就表示已開園，
-        // 沒被標記的設施就是正常運行（等候時間沒更新的，就只顯示運行中）
-        var parkOpen = data.some(function (w) { return w.waitingTimeUpdatedAt && jpDate(new Date(w.waitingTimeUpdatedAt)) === today; });
+        var today = jpDate(new Date()), rides = [], seen = {}, nowMin = jpNow();
+        // 官方只有在「關閉」「暫停」或貼狀態標籤時才會標記；只要今天園內有任何設施更新過，就表示已開園，
+        // 沒被標記的設施就是正常運行
+        var parkOpen = data.some(function (w) { return w.waitingTimeUpdatedAt && jpDate(new Date(w.waitingTimeUpdatedAt)) === today; }) ||
+          all[1].some(function (c) { return c.crowdStatusUpdatedAt && jpDate(new Date(c.crowdStatusUpdatedAt)) === today; });
         data.forEach(function (w) {
           var n = names[w.spotId];
           if (!n || !w.statusType || NG_SKIP.test(n.ja)) return;
@@ -1010,16 +1071,24 @@
             if (NG_KEYS[i] === "嵐" ? k === "嵐" : k.indexOf(nk) >= 0) { r.zh = NG_ZH[NG_KEYS[i]]; break; }
           }
           if (!r.zh) r.zh = ngClean(n.zh) || ja;
-          if (w.isTemporallyClosed) r.state = "stop";
+          var cs = crowdState(crowd[w.spotId], cfgs, nowMin);
+          if (cs && (cs.state === "stop" || cs.state === "pause")) {
+            r.state = cs.state; r.label = cs.label;
+            if (cs.upd) r.text = "官方 " + twTime(cs.upd) + " 更新";
+          } else if (w.isTemporallyClosed) r.state = "stop";
           else if (w.isTemporallyPaused) r.state = "pause";
           else if (!parkOpen) r.state = "nodata";
-          else { r.state = "run"; if (isToday && w.waitingTimeVisible && w.waitingTime > 0) r.wait = w.waitingTime; }
-          if (isToday) r.text = "官方 " + twTime(upd) + " 更新";
+          else {
+            r.state = "run";
+            if (cs && cs.label) { r.label = cs.label; r.text = "官方 " + twTime(cs.upd) + " 更新"; }
+            else if (isToday && w.waitingTimeVisible && w.waitingTime > 0) r.wait = w.waitingTime;
+          }
+          if (!r.text && isToday) r.text = "官方 " + twTime(upd) + " 更新";
           rides.push(r);
         });
         var live = rides.filter(function (r) { return r.state !== "nodata"; });
         var status = !live.length ? "unknown" : live.some(function (r) { return r.state === "run"; }) ? "open" : "allstop";
-        var notes = ["資料直接來自長島官方數位地圖，網頁每分鐘重新讀取一次。「官方幾點更新」是園方最後一次改這個設施等候時間的時間，排隊沒變化時園方就不會更新。沒有等候時間的設施，表示官方今天沒有公布"];
+        var notes = ["資料和長島官方數位地圖相同（每分鐘重新讀取）：包含官方標示的「休止中」「點檢中」等狀態和等候時間。「官方幾點更新」是園方最後一次更新這個設施的時間"];
         var fb = fallback("nagashima");
         if (fb && fb.rides.length) notes.push("今天預定休止：" + fb.rides.map(function (x) { return x.zh; }).join("、"));
         return { ok: true, status: status, rides: rides, notes: notes, checked: twTime(new Date()),
