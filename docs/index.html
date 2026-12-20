@@ -1038,9 +1038,8 @@
   }
 
   function loadNagashima() {
-    var waitJob = cdnJson("waitingtime.json.gz").catch(function () {
-      return fetch(NG_API + "waitingtime?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
-    });
+    // 全部設施的等候時間清單（官方地圖 CDN 上的檔案只有少數設施，所以以這份完整清單為主）
+    var waitJob = fetch(NG_API + "waitingtime?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
     var crowdJob = cdnJson("crowdstatus.json.gz").catch(function () { return []; });
     var cfgJob = ngConfigs().catch(function () { return { def: null, cfg: {} }; });
     return Promise.all([waitJob, crowdJob, cfgJob]).then(function (all) {
