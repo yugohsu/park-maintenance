@@ -130,6 +130,8 @@
   .lv-count { padding: 6px 16px 12px; display: flex; flex-wrap: wrap; gap: 8px; }
   .cnt { border-radius: 999px; padding: 4px 14px; font-size: 18px; background: #E3EDFA; color: var(--blue); }
   .cnt.bad { background: #FDE7E7; color: var(--red); }
+  button.cnt { font: inherit; font-size: 19px; font-weight: 700; padding: 8px 16px; border: 2px solid transparent; }
+  button.cnt.on { background: var(--yellow); color: var(--navy); border-color: var(--navy); }
   .ride { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); }
   .ride .nm { flex: 1; min-width: 0; font-size: 20px; color: var(--navy); line-height: 1.3; }
   .ride .nm small { display: block; font-size: 15px; color: #6A7B98; margin-top: 2px; }
@@ -625,6 +627,20 @@
     return '<div class="ride">' + badge + '<div class="nm">' + esc(zh) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>" + rideState(r)[0] + "</div>";
   }
 
+  // 設施清單：有地圖顏色分類就照分類排（依地圖編號），沒有就照原本順序
+  var cntFilter = {};
+  function rideList(arr) {
+    if (!arr.some(function (r) { return r.cat; })) return arr.map(rideRow).join("");
+    var html = "";
+    CATS.forEach(function (c) {
+      var g = arr.filter(function (r) { return (r.cat || "K") === c[0]; })
+        .sort(function (a, b) { return (a.no || 99) - (b.no || 99); });
+      if (!g.length) return;
+      html += '<div class="cat-h"><span class="c-' + c[0] + '">' + c[1] + "</span><small>" + c[2] + "</small></div>" + g.map(rideRow).join("");
+    });
+    return html;
+  }
+
   function renderPark(id) {
     var p = results[id];
     var name = PARK_NAMES[id];
@@ -650,25 +666,26 @@
     var run = rides.filter(function (r) { return r.state === "run"; });
     var rest = rides.filter(function (r) { return r.state !== "stop" && r.state !== "pause"; });
 
+    var f = cntFilter[id];
     if (rides.length && !p.fallback) {
-      html += '<div class="lv-count"><span class="cnt">運行中 ' + run.length + "</span>" +
-        '<span class="cnt' + (bad.length ? " bad" : "") + '">停止／暫停 ' + bad.length + "</span></div>";
+      html += '<div class="lv-count"><button class="cnt' + (f === "run" ? " on" : "") + '" data-cnt="' + id + '|run">運行中 ' + run.length + "</button>" +
+        '<button class="cnt' + (bad.length ? " bad" : "") + (f === "bad" ? " on" : "") + '" data-cnt="' + id + '|bad">停止／暫停 ' + bad.length + "</button>" +
+        (f ? '<button class="cnt" data-cnt="' + id + '|">看全部</button>' : "") + "</div>";
     }
-    if (bad.length) {
-      html += '<div class="lv-sub">' + (p.fallback ? "今天預定休止" : "停止中的設施") + '</div>' + bad.map(rideRow).join("");
-    } else if (rides.length && !p.fallback) {
-      html += '<div class="lv-sub">目前沒有停止中的設施</div>';
-    }
-    if (rest.length) {
-      if (expanded[id] && rest.some(function (r) { return r.cat; })) {
-        CATS.forEach(function (c) {
-          var g = rest.filter(function (r) { return (r.cat || "K") === c[0]; })
-            .sort(function (a, b) { return (a.no || 99) - (b.no || 99); });
-          if (!g.length) return;
-          html += '<div class="cat-h"><span class="c-' + c[0] + '">' + c[1] + "</span><small>" + c[2] + "</small></div>" + g.map(rideRow).join("");
-        });
-      } else if (expanded[id]) html += '<div class="lv-sub">其他設施</div>' + rest.map(rideRow).join("");
-      html += '<button class="lv-more" data-more="' + id + '">' + (expanded[id] ? "收起" : "看全部設施（" + rest.length + " 個，含等候時間）") + "</button>";
+    if (f === "run") {
+      html += run.length ? '<div class="lv-sub">運行中的設施（' + run.length + " 個）</div>" + rideList(run) : '<div class="lv-sub">目前沒有運行中的設施</div>';
+    } else if (f === "bad") {
+      html += bad.length ? '<div class="lv-sub">停止／暫停的設施（' + bad.length + " 個）</div>" + rideList(bad) : '<div class="lv-sub">目前沒有停止中的設施</div>';
+    } else {
+      if (bad.length) {
+        html += '<div class="lv-sub">' + (p.fallback ? "今天預定休止" : "停止中的設施") + '</div>' + bad.map(rideRow).join("");
+      } else if (rides.length && !p.fallback) {
+        html += '<div class="lv-sub">目前沒有停止中的設施</div>';
+      }
+      if (rest.length) {
+        if (expanded[id]) html += rest.some(function (r) { return r.cat; }) ? rideList(rest) : '<div class="lv-sub">其他設施</div>' + rest.map(rideRow).join("");
+        html += '<button class="lv-more" data-more="' + id + '">' + (expanded[id] ? "收起" : "看全部設施（" + rest.length + " 個，含等候時間）") + "</button>";
+      }
     }
     (p.notes || []).forEach(function (n) { html += '<div class="lv-note">' + esc(n) + "</div>"; });
     if (p.source === "Queue-Times.com") {
@@ -771,6 +788,13 @@
     applyPick();
     Array.prototype.forEach.call(document.querySelectorAll("[data-more]"), function (b) {
       b.onclick = function () { var id = b.getAttribute("data-more"); expanded[id] = !expanded[id]; renderAll(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnt]"), function (b) {
+      b.onclick = function () {
+        var v = b.getAttribute("data-cnt").split("|"), id = v[0], f = v[1];
+        cntFilter[id] = cntFilter[id] === f ? "" : f;
+        renderAll();
+      };
     });
     var any = PARK_IDS.some(function (id) { return results[id]; });
     $("lvActions").classList.toggle("hidden", !any);
