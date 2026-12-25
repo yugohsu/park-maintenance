@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-25 09:22",
+ "generated_at": "2026-12-26 00:36",
  "window": [
-  "2026-12-18",
-  "2027-08-22"
+  "2026-12-19",
+  "2027-08-23"
  ],
  "parks": [
   {
@@ -10,16 +10,6 @@
    "name": "長島溫泉樂園",
    "url": "https://www.nagashima-onsen.co.jp/spaland/attraction/status.html#attraction01",
    "items": [
-    {
-     "text": "アクロバット(午後から運行予定)",
-     "periods": [
-      [
-       "2026-12-18",
-       "2026-12-18"
-      ]
-     ],
-     "text_zh": "特技飛行(預定下午開始運行)"
-    },
     {
      "text": "ジェットコースター",
      "periods": [
