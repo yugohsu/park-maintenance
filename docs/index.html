@@ -613,7 +613,7 @@
       return;
     }
     $("rPreview").innerHTML = "開賣：台灣時間 " + esc(p.sale) +
-      (p.early ? "<br>團員通知（開賣前 10 天）：" + esc(p.early) + (p.earlyPast ? "（已過，不會補發）" : "") : "") +
+      (p.early ? "<br>團員通知（開賣前 10 天）：" + esc(p.early) + (p.earlyPast ? "（時間已過）" : "") : "") +
       "<br>LINE 提醒：" + esc(p.notify) +
       (p.salePast ? '<br><span class="warn">已經開賣了，請直接去購買</span>' : p.notifyPast ? '<br><span class="warn">提醒時間已過，加入後會立刻補發</span>' : "") +
       (rItem === "suzuka" ? "<br>" + esc(maint(v)) : "");
