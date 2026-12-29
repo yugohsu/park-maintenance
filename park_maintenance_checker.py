@@ -53,6 +53,12 @@ PARK_CONFIGS = [
         "url": "https://www.hirakatapark.co.jp/situation/",
         "selectors": ["tr", "li", "dd", "p"],
     },
+    {
+        "id": "usj",
+        "name": "日本環球影城",
+        "aliases": ["環球", "環球影城", "USJ", "ユニバ", "ユニバーサル"],
+        "url": "https://www.usj.co.jp/web/ja/jp/park-guide/schedule/attraction-closure",
+    },
 ]
 
 HEADERS = {
@@ -505,7 +511,71 @@ class SuzukaChecker(BaseParkChecker):
         return [{"text": t, "periods": sorted(ps)} for t, ps in found.items()]
 
 
+class UsjChecker(BaseParkChecker):
+    """日本環球影城：「ショー＆アトラクション休止情報」頁的內容檔（網頁本身是 JS 載入）"""
+    CONTENT_URL = "https://www.usj.co.jp/contentdata/usj/ja/jp/park-guide/schedule/attraction-closure/index.html"
+
+    def load(self):
+        return fetch_text(self.CONTENT_URL, encoding="utf-8")
+
+    @staticmethod
+    def _values(raw: str) -> list:
+        out = []
+        for m in re.finditer(r'"Values":\[((?:"(?:[^"\\]|\\.)*",?)+)\]', raw):
+            try:
+                vals = json.loads("[" + m.group(1) + "]")
+            except ValueError:
+                continue
+            t = " ".join(vals)
+            t = re.sub(r"<[^>]+>", " ", t).replace("&nbsp;", " ")
+            out.append(clean_text(t))
+        return out
+
+    @staticmethod
+    def _jdate(y, m, d):
+        return safe_date(int(y), int(m), int(d))
+
+    def items(self, raw, win_start, win_end):
+        vals = self._values(raw)
+        found = {}
+        date_re = r"(?:(\d{4})年)?\s*(\d{1,2})月\s*(\d{1,2})日(?:\s*[（(][^）)]*[）)])?"
+        for i, v in enumerate(vals):
+            m = re.match(r"^休止(?:期間|日)\s*[：:]\s*(.+)$", v)
+            if not m or i == 0:
+                continue
+            name = vals[i - 1]
+            if name.startswith("tcm:") or len(name) > 80:
+                continue
+            body = m.group(1)
+            for part in re.split(r"[、,／/]", body):
+                ds = list(re.finditer(date_re, part))
+                if not ds:
+                    continue
+                y0 = ds[0].group(1)
+                start = self._jdate(y0, ds[0].group(2), ds[0].group(3)) if y0 else infer_year(int(ds[0].group(2)), int(ds[0].group(3)), win_start, win_end)
+                if not start:
+                    continue
+                if len(ds) > 1:
+                    y1 = ds[1].group(1) or start.year
+                    end = self._jdate(y1, ds[1].group(2), ds[1].group(3))
+                    if end and end < start:
+                        end = self._jdate(int(y1) + 1, ds[1].group(2), ds[1].group(3))
+                elif re.search("|".join(INDEFINITE_KEYWORDS), part):
+                    end = None
+                else:
+                    end = start
+                found.setdefault(name + "（休止）", set()).add((start, end))
+        # 「※「○○」は、2027年1月11日（月）をもって運営を終了します」
+        for v in vals:
+            for m in re.finditer(r"[「『]([^」』]+)[」』](?:ならびに[^は]*)?は、?\s*(\d{4})年(\d{1,2})月(\d{1,2})日[^をに]*をもって(?:運営|営業)を終了", v):
+                d = self._jdate(m.group(2), m.group(3), m.group(4))
+                if d and d >= win_start:  # 很久以前就結束的不列
+                    found.setdefault(m.group(1) + "（營運結束）", set()).add((d + timedelta(days=1), None))
+        return [{"text": t, "periods": sorted(ps, key=lambda p: (p[0], p[1] or date.max))} for t, ps in found.items()]
+
+
 CUSTOM_CHECKER_CLASSES = {
+    "usj": UsjChecker,
     "nagashima": NagashimaChecker,
     "legoland": LegolandChecker,
     "suzuka": SuzukaChecker,

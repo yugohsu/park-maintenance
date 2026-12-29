@@ -73,6 +73,15 @@
   .summary { font-size: 20px; color: var(--navy); margin: 0 4px 12px; }
   .park-head { background: var(--blue); color: #fff; padding: 12px 16px; font-size: 21px;
     display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .park-head .ph-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .hr-pill { display: inline-block; background: #fff; color: var(--navy); border-radius: 999px; padding: 3px 12px;
+    font-size: 18px; font-weight: 800; white-space: nowrap; }
+  .hr-pill.closed { background: #c62828; color: #fff; }
+  .hr-pill.none { background: #dfe6f3; color: #4a5f86; font-size: 16px; }
+  .hr-row { padding: 10px 14px 4px; background: #eef3fb; border-bottom: 1px solid var(--line); }
+  .hr-row .lbl { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+  .hr-row .hr-pill { margin: 0 6px 6px 0; border: 2px solid #c9d6ee; }
+  .hr-row .hr-pill.closed { border-color: #c62828; }
   .park-head .count { background: var(--yellow); color: var(--navy); border-radius: 999px; padding: 2px 14px; font-size: 17px; white-space: nowrap; }
   .item { padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .item:last-child { border-bottom: 0; }
@@ -115,7 +124,7 @@
   /* ===== 即時狀態 ===== */
   .lv-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
   .lv-top .go { flex: 1; margin: 0; }
-  .pk-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; margin-bottom: 12px;
+  .pk-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; margin-bottom: 12px;
     background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,32,91,.08); }
   .pk-pick button { font: inherit; font-size: 19px; font-weight: 700; padding: 10px 0; border: 0; border-radius: 999px;
     background: transparent; color: var(--blue); white-space: nowrap; }
@@ -228,7 +237,7 @@
 
   <div id="tab-live">
     <div class="pk-pick" id="pkPick">
-      <button data-pk="all">全部</button><button data-pk="nagashima">長島</button><button data-pk="legoland">樂高</button><button data-pk="suzuka">鈴鹿</button><button data-pk="hirakata">枚方</button>
+      <button data-pk="all">全部</button><button data-pk="nagashima">長島</button><button data-pk="legoland">樂高</button><button data-pk="suzuka">鈴鹿</button><button data-pk="hirakata">枚方</button><button data-pk="usj">環球</button>
     </div>
     <div class="lv-top"><button class="go" id="lvGo">重新整理</button></div>
     <button class="nt-btn" id="ntBtn">開啟「恢復運行」通知</button>
@@ -379,6 +388,22 @@
     });
   }
 
+  // 營業時間：把日期區間內每天的營業時間，連續相同的合併成一組
+  function hourGroups(id, s, e) {
+    if (!window.hoursFor) return [];
+    var out = [], d = s, n = 0;
+    while (d <= e && n < 62) {
+      var h = window.hoursFor(id, d);
+      var txt = !h ? "營業時間未公布" : h.closed ? "休園" : h.open + "～" + h.close;
+      var cls = !h ? "none" : h.closed ? "closed" : "";
+      var last = out[out.length - 1];
+      if (last && last.txt === txt) last.to = d; else out.push({ from: d, to: d, txt: txt, cls: cls });
+      var p = d.split("-"); d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)).toISOString().slice(0, 10); n++;
+    }
+    out.forEach(function (g) { g.span = g.from === g.to ? md(g.from) : md(g.from) + "～" + md(g.to); });
+    return out;
+  }
+
   function search() {
     var s = $("start").value, e = $("end").value;
     if (!s || !e) { toast("請先選日期"); return; }
@@ -398,10 +423,18 @@
         });
       }
       total += hits.length;
-      html += '<section class="card"><div class="park-head"><span>' + esc(p.name) + "</span>";
+      var hg = hourGroups(p.id, s, e);
+      var one = hg.length === 1 ? hg[0] : null;
+      html += '<section class="card"><div class="park-head"><span class="ph-l"><span>' + esc(p.name) + "</span>" +
+        (one ? '<span class="hr-pill ' + one.cls + '">' + esc(one.txt) + "</span>" : "") + "</span>";
       if (p.status === "ok") html += '<span class="count">' + (hits.length ? hits.length + " 筆" : "無") + "</span>";
       html += "</div>";
-      txt.push("【" + p.name + "】");
+      if (hg.length > 1) {
+        html += '<div class="hr-row"><div class="lbl">營業時間</div>' + hg.map(function (g) {
+          return '<span class="hr-pill ' + g.cls + '">' + esc(g.span + "　" + g.txt) + "</span>"; }).join("") + "</div>";
+      }
+      txt.push("【" + p.name + "】" + (one ? " " + one.txt : ""));
+      if (hg.length > 1) txt.push("營業時間：" + hg.map(function (g) { return g.span + " " + g.txt; }).join("、"));
       if (p.status !== "ok") {
         html += '<div class="error">這次自動抓取失敗：' + esc(p.error || "未知錯誤") + "<br>請點下方官網自行確認。</div>";
         txt.push("自動抓取失敗，請看官網");
@@ -668,8 +701,8 @@
 (function () {
   // 「樂園即時狀態」Apps Script 網頁應用程式網址（部署後貼在引號裡）
   var LIVE_API = "https://script.google.com/macros/s/AKfycbwnif5q0uMmvazSMkDQgDjXpveSvbQuDir3U7_KVL7_wAIMX0oMgN6xSVqv8SXtNNs5xg/exec";
-  var PARK_IDS = ["nagashima", "legoland", "suzuka", "hirakata"];
-  var PARK_NAMES = { nagashima: "長島溫泉樂園", legoland: "樂高樂園", suzuka: "鈴鹿賽道樂園", hirakata: "枚方公園" };
+  var PARK_IDS = ["nagashima", "legoland", "suzuka", "hirakata", "usj"];
+  var PARK_NAMES = { nagashima: "長島溫泉樂園", legoland: "樂高樂園", suzuka: "鈴鹿賽道樂園", hirakata: "枚方公園", usj: "日本環球影城" };
   var STATUS = {
     open: ["營業中", "open"], before: ["尚未開園", "wait"], after: ["今日已閉園", "wait"],
     closed: ["今日休園", "closed"], allstop: ["設施都還沒運行", "closed"], unknown: ["看下方設施", "wait"]
@@ -1254,7 +1287,7 @@
 })();
 // ================= 營業時間（依日期查詢）=================
 (function () {
-  var NAMES = [["nagashima", "長島溫泉樂園"], ["legoland", "樂高樂園"], ["suzuka", "鈴鹿賽道樂園"], ["hirakata", "枚方公園"]];
+  var NAMES = [["nagashima", "長島溫泉樂園"], ["legoland", "樂高樂園"], ["suzuka", "鈴鹿賽道樂園"], ["hirakata", "枚方公園"], ["usj", "日本環球影城"]];
   var WD = ["日", "一", "二", "三", "四", "五", "六"];
   var H = null, loading = false;
   var $ = function (id) { return document.getElementById(id); };

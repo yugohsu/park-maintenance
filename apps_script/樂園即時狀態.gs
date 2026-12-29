@@ -20,7 +20,8 @@ var PARKS = [
   { id: "nagashima", name: "長島溫泉樂園", url: "https://www.nagashima-onsen.co.jp/spaland/attraction/status.html" },
   { id: "legoland",  name: "樂高樂園",     url: "https://www.legoland.jp/zh-hant/" },
   { id: "suzuka",    name: "鈴鹿賽道樂園", url: "https://apps.mobilityland.co.jp/suzuka/norimono/" },
-  { id: "hirakata",  name: "枚方公園",     url: "https://www.hirakatapark.co.jp/situation/" }
+  { id: "hirakata",  name: "枚方公園",     url: "https://www.hirakatapark.co.jp/situation/" },
+  { id: "usj",       name: "日本環球影城", url: "https://www.usj.co.jp/web/ja/jp/attractions" }
 ];
 
 // 設施中文名稱（依導遊用的中文地圖），沒有的會自動用 Google 翻譯
@@ -54,6 +55,21 @@ var RIDE_NAMES = {
     "エルフ": "木製過山車 ELF", "パチャンガ": "激流勇進 PACHANGA", "スカイウォーカー": "摩天輪 天空行者",
     "ウィザードのまじかるジャンピン": "法師的魔幻跳躍", "カイトフライヤー": "風箏飛人",
     "サーキット2000": "環形飛車2000", "メリーゴーランド": "旋轉木馬"
+  },
+  usj: {
+    "Despicable Me Minion Mayhem": "小小兵乘車遊", "Freeze Ray Sliders": "小小兵冰凍雷射光乘車遊",
+    "Illumination's Villain-con Minion Blast": "小小兵壞蛋大會射擊",
+    "Flight of the Hippogriff": "鷹馬的飛行", "Harry Potter and the Forbidden Journey": "哈利波特禁忌之旅",
+    "Ollivanders": "奧利凡德商店", "Hello Kitty's Cupcake Dream": "Hello Kitty 夢幻蛋糕杯",
+    "Hello Kitty's Ribbon Collection": "Hello Kitty 蝴蝶結大收藏",
+    "Hollywood Dream -The Ride - Backdrop-": "好萊塢美夢乘車遊 逆轉世界", "Backdrop": "好萊塢美夢乘車遊 逆轉世界",
+    "Hollywood Dream - The Ride": "好萊塢美夢乘車遊",
+    "JAWS": "大白鯊", "ジョーズ": "大白鯊", "Jurassic Park": "侏羅紀公園乘船遊", "The Flying Dinosaur": "飛天翼龍",
+    "Mario Kart": "瑪利歐賽車", "Mine Cart Madness": "咚奇剛的瘋狂礦車", "Yoshi's Adventure": "耀西冒險",
+    "Playing with Curious George": "和好奇猴喬治一起玩", "Sesame Street 4-D": "芝麻街 4-D 電影魔術",
+    "Shrek": "史瑞克 4-D 歷險記", "SING ON TOUR": "歡唱人生巡迴演出", "Space Fantasy": "太空幻想列車",
+    "The Flying Snoopy": "飛天史努比", "Snoopy's Flying Ace Adventure": "史努比王牌飛行員大冒險",
+    "Detective Conan": "名偵探柯南 世界", "Sadako": "貞子的詛咒 恐怖乘車遊", "葬送のフリーレン": "葬送的芙莉蓮 故事乘車遊"
   }
 };
 
@@ -78,7 +94,7 @@ function getParkCached(p) {
   if (hit) return JSON.parse(hit);
   var res;
   try {
-    res = ({ nagashima: liveNagashima, legoland: liveLegoland, suzuka: liveSuzuka, hirakata: liveHirakata })[p.id](p);
+    res = ({ nagashima: liveNagashima, legoland: liveLegoland, suzuka: liveSuzuka, hirakata: liveHirakata, usj: liveUsj })[p.id](p);
     res.ok = true;
   } catch (err) {
     res = { ok: false, error: String(err && err.message || err) };
@@ -204,6 +220,35 @@ function liveLegoland(p) {
   else res.status = openCount > 0 ? "open" : "allstop";
   res.notes.push("樂高沒有公開今日營業時間，請以官網營業日曆為準");
   try { res.shows = legoShows(); } catch (e) { res.showsError = "表演時刻暫時讀不到，請看官網"; }
+  return res;
+}
+
+// ============================================================================
+// 日本環球影城：Queue-Times.com（等候時間、運行中／停止）
+// ============================================================================
+function liveUsj(p) {
+  var res = { rides: [], notes: [], source: "Queue-Times.com" };
+  var j = JSON.parse(fetchText("https://queue-times.com/parks/284/queue_times.json"));
+  var rides = [];
+  (j.lands || []).forEach(function (l) { rides = rides.concat(l.rides || []); });
+  rides = rides.concat(j.rides || []);
+  var todayStr = today().str, anyToday = false, openCount = 0;
+  rides.forEach(function (x) {
+    var upd = x.last_updated ? new Date(x.last_updated) : null;
+    var updToday = upd && Utilities.formatDate(upd, TZ, "yyyy-MM-dd") === todayStr;
+    if (updToday) anyToday = true;
+    var name = String(x.name || "").replace(/[™®]/g, "").replace(/\s+/g, " ").trim();
+    var r = /[\u3040-\u30ff\u4e00-\u9fff]/.test(name) ? { ja: name } : { en: name };
+    if (!updToday) r.state = "nodata";
+    else if (x.is_open) { r.state = "run"; openCount++; if (x.wait_time > 0) r.wait = x.wait_time; }
+    else r.state = "stop";
+    if (updToday) r.time = Utilities.formatDate(upd, "Asia/Taipei", "HH:mm");
+    res.rides.push(r);
+  });
+  addChinese(res.rides, "usj");
+  if (!anyToday) res.status = "unknown";
+  else res.status = openCount > 0 ? "open" : "allstop";
+  res.notes.push("任天堂世界可能需要整理券才能入場，請看官方 App");
   return res;
 }
 
@@ -479,7 +524,7 @@ function addChinese(rides, parkId) {
     if (c) r.zh = c; else todo.push(r);
   });
   if (!todo.length) return;
-  var src = todo[0].ja ? "ja" : "en";
+  var src = todo.every(function (r) { return r.ja; }) ? "ja" : todo.every(function (r) { return !r.ja; }) ? "en" : "";
   var out = [];
   try { out = LanguageApp.translate(todo.map(function (r) { return r.ja || r.en; }).join("\n"), src, "zh-TW").split("\n"); } catch (e) {}
   if (out.length !== todo.length) {   // 一次翻譯行數對不上時，改成一個一個翻

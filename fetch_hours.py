@@ -1,5 +1,5 @@
 """
-抓取四個樂園官網的「營業時間日曆」，存成 docs/hours.json 給手機網頁的「營業時間」分頁查詢。
+抓取各樂園官網的「營業時間日曆」，存成 docs/hours.json 給手機網頁的「營業時間」分頁查詢。
 
     python fetch_hours.py docs/hours.json
 
@@ -7,7 +7,8 @@
   長島溫泉樂園  https://www.nagashima-onsen.co.jp/spaland/fee/calendar/index.html?ym=YYYYMM
   樂高樂園      https://www.legoland.jp/api/openinghours/getcalendar?lang=ja-JP&locationIds=1716
   鈴鹿賽道樂園  https://www.suzukacircuit.jp/park/fee/  （頁面裡的營業時間・票價日曆）
-  枚方公園      https://www.hirakatapark.co.jp/wp-json/wp/v2/sales_calendar
+  枚方公園      https://www.hirakatapark.co.jp/information/calendar/
+  日本環球影城  https://mobile-service.usj.co.jp/api/Venues/10251/Hours
 
 某個樂園這次抓不到時，會保留上一次抓到的資料，不會把它清空。
 """
@@ -178,7 +179,27 @@ def hirakata():
     return {"url": url, "days": days}
 
 
-PARKS = [("nagashima", nagashima), ("legoland", legoland), ("suzuka", suzuka), ("hirakata", hirakata)]
+# ---------------------------------------------------------------- 環球影城
+def usj():
+    """官網「営業時間・スケジュール」頁用的 API（一次給一整年）。環球全年無休，沒有休園日。"""
+    end = (datetime.now(JST).date() + timedelta(days=400)).strftime("%m/%d/%Y")
+    j = get("https://mobile-service.usj.co.jp/api/Venues/10251/Hours?endDate=" + end,
+            headers={"Referer": "https://www.usj.co.jp/", "Origin": "https://www.usj.co.jp"}).json()
+    days = {}
+    for d in j:
+        k = d.get("Date")
+        o, c = d.get("OpenTimeString") or "", d.get("CloseTimeString") or ""
+        mo, mc = re.search(r"T(\d{2}):(\d{2})", o), re.search(r"T(\d{2}):(\d{2})", c)
+        if not (k and mo and mc):
+            continue
+        e = {"open": hm(mo.group(1), mo.group(2)), "close": hm(mc.group(1), mc.group(2))}
+        if o[:10] != k:
+            e["note"] = "前一天 %s 開園（跨夜營業）" % e["open"]
+        days[k] = e
+    return {"url": "https://www.usj.co.jp/web/ja/jp/park-guide/schedule/park-hour", "days": days}
+
+
+PARKS = [("nagashima", nagashima), ("legoland", legoland), ("suzuka", suzuka), ("hirakata", hirakata), ("usj", usj)]
 
 
 def main(path):
