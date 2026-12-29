@@ -60,11 +60,14 @@ def nagashima():
         url = "https://www.nagashima-onsen.co.jp/spaland/fee/calendar/index.html?ym=%04d%02d" % (y, m)
         soup = BeautifulSoup(get(url).text, "html.parser")
         found = 0
-        for a in soup.find_all("a", href=re.compile(r"(\d{8})\.html$")):
-            key = re.search(r"(\d{8})\.html$", a["href"]).group(1)
-            if key[:6] != "%04d%02d" % (y, m):
+        # 每一天是一格：營業日是 <a>，休園日是 <span>，裡面有日期 <dt> 和營業時間 <p>
+        for dt in soup.select("dt.font22_18"):
+            try:
+                dd = date(y, m, int(dt.get_text(strip=True)))
+            except ValueError:
                 continue
-            p = a.find("p")
+            box = dt.find_parent(["a", "span", "div"])
+            p = box.find("p") if box else None
             txt = p.get_text(" ", strip=True) if p else ""
             e = day_entry(txt)
             if e is None:
@@ -72,7 +75,7 @@ def nagashima():
             note = re.sub(TIME_RE, "", txt).strip(" 　")
             if note and not e.get("closed"):
                 e["note"] = note
-            days[key[:4] + "-" + key[4:6] + "-" + key[6:]] = e
+            days[dd.isoformat()] = e
             found += 1
         empty = empty + 1 if not found else 0
         if empty >= 2:
@@ -153,39 +156,26 @@ def suzuka():
 
 # ---------------------------------------------------------------- 枚方
 def hirakata():
+    """官網「チケット案内・購入」頁的營業日曆（HTML），每一天是 data-ticket-day 的一格。"""
+    url = "https://www.hirakatapark.co.jp/information/calendar/"
+    soup = BeautifulSoup(get(url).text, "html.parser")
     days = {}
-    page = 1
-    while page <= 10:
-        r = SESSION.get("https://www.hirakatapark.co.jp/wp-json/wp/v2/sales_calendar",
-                        params={"per_page": 100, "page": page, "_fields": "slug,acf"}, timeout=30)
-        if r.status_code == 400:  # 超過最後一頁
-            break
-        r.raise_for_status()
-        items = r.json()
-        if not items:
-            break
-        for it in items:
-            acf = it.get("acf") or {}
-            k = acf.get("calendar_date") or ""
-            if not re.match(r"^\d{8}$", k):
-                continue
-            key = k[:4] + "-" + k[4:6] + "-" + k[6:]
-            if acf.get("type") == "closed":
-                days[key] = {"closed": True}
-                continue
-            st, en = acf.get("calendar_starttime") or "", acf.get("calendar_endtime") or ""
-            if not (st and en):
-                continue
-            e = {"open": hm(*st.split(":")[:2]), "close": hm(*en.split(":")[:2])}
-            note = " ".join(x for x in (acf.get("add_text"), acf.get("area_text")) if x)
-            if note:
-                e["note"] = note
-            days[key] = e
-        total_pages = int(r.headers.get("X-WP-TotalPages") or page)
-        if page >= total_pages:
-            break
-        page += 1
-    return {"url": "https://www.hirakatapark.co.jp/information/calendar/", "days": days}
+    for a in soup.select("[data-ticket-day]"):
+        k = a.get("data-ticket-day", "")
+        if not re.match(r"^\d{8}$", k):
+            continue
+        key = k[:4] + "-" + k[4:6] + "-" + k[6:]
+        cls = a.get("class") or []
+        txt = a.get_text(" ", strip=True)
+        if "close" in cls or "休園" in txt:
+            days[key] = {"closed": True}
+            continue
+        t = a.select_one(".calendar__business-box-time")
+        e = day_entry(t.get_text(" ", strip=True) if t else "")
+        if e is None:
+            continue  # 已經過去的日子官網不再顯示時間
+        days[key] = e
+    return {"url": url, "days": days}
 
 
 PARKS = [("nagashima", nagashima), ("legoland", legoland), ("suzuka", suzuka), ("hirakata", hirakata)]
