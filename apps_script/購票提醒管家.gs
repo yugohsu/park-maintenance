@@ -378,6 +378,7 @@ function buildMessage_(r, cfg) {
     else if (!m.length) msg += '\n\n入園日維修設施：目前沒有';
     else msg += '\n\n入園日維修設施（' + m.length + ' 筆）：\n・' + m.slice(0, 10).join('\n・');
   }
+  if (r.item === 'usj') msg += '\n\n購買教學（日期已經改好）：\n' + GUIDE_URL + r.visit;
   return msg + '\n\n請先登入帳號、準備好付款方式。';
 }
 
