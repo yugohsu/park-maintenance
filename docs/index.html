@@ -519,7 +519,9 @@
     sale -= 9 * 3600000;                      // 日本 00:00
     var tw = new Date(sale + 8 * 3600000);    // 台灣時間
     var nt = new Date(Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate() - 1, 21));
-    return { sale: f(tw), notify: f(nt), salePast: sale < Date.now(), notifyPast: nt.getTime() - 8 * 3600000 < Date.now() };
+    var et = item === "usj" ? new Date(Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate() - 10, 21)) : null;  // 團員通知：開賣前 10 天
+    return { sale: f(tw), notify: f(nt), early: et ? f(et) : "", earlyPast: et ? et.getTime() - 8 * 3600000 < Date.now() : false,
+      salePast: sale < Date.now(), notifyPast: nt.getTime() - 8 * 3600000 < Date.now() };
   }
 
   function maint(visit) {
@@ -565,6 +567,13 @@
     });
   }
 
+  function earlyTag(r) {
+    if (r.item !== "usj" || r.sent) return "";
+    var p = localPreview("usj", r.visitRaw || "");
+    var done = r.earlySent || p.earlyPast;
+    return '<span class="tag' + (done ? " done" : "") + '">' + (done ? "已通知團員買快通" : "團員通知 " + esc(r.early || p.early)) + "</span>";
+  }
+
   function render(list) {
     if (!list.length) { $("rList").innerHTML = '<div class="none">目前沒有提醒</div>'; return; }
     $("rList").innerHTML = list.map(function (r) {
@@ -572,6 +581,7 @@
         '<div class="t">' + esc(r.itemName) + "｜入園 " + esc(r.visit) + "</div>" +
         (r.note ? "<div>" + esc(r.note) + "</div>" : "") +
         (r.item === "tennoji" ? '<span class="tag">' + esc(r.dayType || "隨時可買") + "</span>" : '<span class="tag">開賣 ' + esc(r.sale) + "</span>") +
+        earlyTag(r) +
         '<span class="tag' + (r.sent ? " done" : "") + '">' + (r.sent ? "已提醒" : "LINE 提醒 " + esc(r.notify)) + "</span>" +
         (r.toNames ? '<div class="mt">傳給：' + esc(r.toNames) + "</div>" : "") +
         (r.fail ? '<div class="warn">' + esc(r.fail) + "</div>" : "") +
@@ -602,7 +612,9 @@
         (p.salePast ? '<br><span class="warn">入園日已經過了</span>' : p.notifyPast ? '<br><span class="warn">提醒時間已過，加入後會立刻補發</span>' : "");
       return;
     }
-    $("rPreview").innerHTML = "開賣：台灣時間 " + esc(p.sale) + "<br>LINE 提醒：" + esc(p.notify) +
+    $("rPreview").innerHTML = "開賣：台灣時間 " + esc(p.sale) +
+      (p.early ? "<br>團員通知（開賣前 10 天）：" + esc(p.early) + (p.earlyPast ? "（已過，不會補發）" : "") : "") +
+      "<br>LINE 提醒：" + esc(p.notify) +
       (p.salePast ? '<br><span class="warn">已經開賣了，請直接去購買</span>' : p.notifyPast ? '<br><span class="warn">提醒時間已過，加入後會立刻補發</span>' : "") +
       (rItem === "suzuka" ? "<br>" + esc(maint(v)) : "");
   }
@@ -648,7 +660,7 @@
     if (!picked || !picked.length) { toast("請選擇要傳給誰"); return; }
     $("rAdd").disabled = true;
     api({ action: "add", item: rItem, visit: v, note: $("rNote").value, to: picked.join(",") }).then(function (d) {
-      render(d.list); renderRcp(d.recipients); $("rNote").value = ""; toast(rItem === "tennoji" ? "已加入提醒，到時候 21:00 會傳 LINE" : "已加入提醒，開賣前一天 21:00 會傳 LINE");
+      render(d.list); renderRcp(d.recipients); $("rNote").value = ""; toast(rItem === "tennoji" ? "已加入提醒，到時候 21:00 會傳 LINE" : rItem === "usj" ? "已加入提醒，開賣前 10 天和前一天 21:00 都會傳 LINE" : "已加入提醒，開賣前一天 21:00 會傳 LINE");
     }, function (e) { toast(e.message); }).then(function () { $("rAdd").disabled = false; });
   };
 })();
