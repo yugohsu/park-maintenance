@@ -119,7 +119,7 @@
         });
       });
     };
-    img.src = "usj-guide-" + n + ".jpg";
+    img.src = "usj-guide-" + n + ".jpg?v=2";
   }
   for (var i = 1; i <= N; i++) drawPage(i);
 
@@ -144,7 +144,7 @@
           }).then(function (fonts) {
             var F = { R: fonts[0], B: fonts[1] }, chain = Promise.resolve();
             for (var n = 1; n <= N; n++) (function (n) {
-              chain = chain.then(function () { return bytes("usj-guide-" + n + ".jpg"); }).then(function (b) { return doc.embedJpg(b); }).then(function (img) {
+              chain = chain.then(function () { return bytes("usj-guide-" + n + ".jpg?v=2"); }).then(function (b) { return doc.embedJpg(b); }).then(function (img) {
                 var page = doc.addPage([W, H]);
                 page.drawImage(img, { x: 0, y: 0, width: W, height: H });
                 DATES.filter(function (d) { return d.page === n; }).forEach(function (d) {
