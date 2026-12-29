@@ -6,7 +6,7 @@
  *   USJ 快通      ：入園日往前 2 個月（2/5 入園 → 12/4 台灣 23:00 開賣）
  *   鈴鹿 賽道挑戰者：入園日往前 42 天（11/19 看到最遠可買 12/31）
  * LINE 提醒：開賣前一天台灣時間 21:00，由芊芊助手推播
- * USJ 快通另外多一則「團員通知」：開賣前 10 天台灣 21:00，提醒團員準備購買
+ * USJ 快通另外多一則「團員通知」：開賣前 10 天的隔天早上 8:00（台灣），附上日期已改好的購買教學連結
  *
  * 天王寺動物園：網路票（asoview）不指定日期，買了 1 個月內有效，不用搶開賣
  *   入園日是平日         → 入園前 14 天 台灣 21:00 提醒
@@ -28,6 +28,8 @@
 var TW_OFFSET = 8 * 3600 * 1000;
 var JP_OFFSET = 9 * 3600 * 1000;
 var NOTIFY_HOUR_TW = 21;
+var EARLY_HOUR_TW = 8;
+var GUIDE_URL = 'https://yugohsu.github.io/park-maintenance/usj-guide.html?visit=';
 var DATA_URL = 'https://yugohsu.github.io/park-maintenance/data.json';
 var HOLIDAY_URL = 'https://holidays-jp.github.io/api/v1/date.json';
 
@@ -191,11 +193,11 @@ function calcNotifyTime_(saleMs, cfg, visit) {
   return Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate() - 1, NOTIFY_HOUR_TW) - TW_OFFSET;
 }
 
-/** 團員通知時間（UTC 毫秒）：開賣日（台灣）往前 earlyDays 天的台灣 21:00；沒有就回傳 0 */
+/** 團員通知時間（UTC 毫秒）：開賣日（台灣）往前 earlyDays 天的「隔天早上 8:00」；沒有就回傳 0 */
 function calcEarlyTime_(saleMs, cfg) {
   if (!cfg || !cfg.earlyDays) return 0;
   var tw = new Date(saleMs + TW_OFFSET);
-  return Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate() - cfg.earlyDays, NOTIFY_HOUR_TW) - TW_OFFSET;
+  return Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate() - cfg.earlyDays + 1, EARLY_HOUR_TW) - TW_OFFSET;
 }
 
 function fmtTw_(ms) {
@@ -307,11 +309,12 @@ function buildEarlyMessage_(r, cfg) {
     (r.note ? '\n行程：' + r.note : '') + '\n\n' +
     '快速通關將在 ' + (tw.getUTCMonth() + 1) + '/' + tw.getUTCDate() + '（週' + w + '）台灣時間 23:00 開賣' +
     (left > 0 ? '（還有 ' + left + ' 天）' : '') + '\n' +
-    '熱門設施很快就會賣完，要買快通的家庭請在開賣當晚準時上官網購買。\n\n' +
+    '快通數量有限，熱門設施很快就會賣完，要買的家庭請在開賣當晚準時購買。\n\n' +
     '請大家先準備：\n' +
-    '・註冊並登入 USJ 官網帳號\n' +
+    '・登入 Klook 帳號（可以用臉書登入）\n' +
     '・準備好信用卡\n' +
     '・先決定要買哪一種快通、幾張\n\n' +
+    '購買教學（日期已經改好）：\n' + GUIDE_URL + r.visit + '\n\n' +
     '開賣前一天會再提醒一次。';
 }
 
