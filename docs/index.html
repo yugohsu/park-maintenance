@@ -400,7 +400,8 @@
       if (last && last.txt === txt) last.to = d; else out.push({ from: d, to: d, txt: txt, cls: cls });
       var p = d.split("-"); d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)).toISOString().slice(0, 10); n++;
     }
-    out.forEach(function (g) { g.span = g.from === g.to ? md(g.from) : md(g.from) + "～" + md(g.to); });
+    var sd = function (x) { var q = x.split("-"); return +q[1] + "/" + +q[2]; };
+    out.forEach(function (g) { g.span = g.from === g.to ? sd(g.from) : sd(g.from) + "～" + sd(g.to); });
     return out;
   }
 
