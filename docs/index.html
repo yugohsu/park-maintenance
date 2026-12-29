@@ -27,9 +27,9 @@
   header .sub { color: #fff; font-size: 15px; margin-top: 4px; opacity: .85; }
   main { max-width: 720px; margin: 0 auto; padding: 18px 14px 60px; }
 
-  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 6px; margin-bottom: 18px;
+  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 2px; padding: 6px; margin-bottom: 18px;
     background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,32,91,.08); }
-  .tab { font: inherit; font-size: 19px; padding: 12px 2px; border-radius: 999px; border: 0;
+  .tab { font: inherit; font-size: 18px; padding: 12px 0; border-radius: 999px; border: 0;
     background: transparent; color: var(--blue); white-space: nowrap; }
   .tab.on { background: var(--blue); color: #fff; }
 
@@ -155,6 +155,18 @@
   .lv-src { padding: 0 16px 10px; font-size: 15px; color: #6A7B98; }
   .lv-src a { color: var(--blue); }
   .lv-load { padding: 18px 16px; color: var(--blue); font-size: 19px; }
+  .hr-date { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+  .hr-date button, .hr-today { font: inherit; font-size: 19px; font-weight: 700; padding: 12px 14px; border-radius: 999px;
+    border: 3px solid var(--blue); background: #fff; color: var(--blue); box-shadow: 0 4px 0 #0A3C8C; }
+  .hr-date input { font: inherit; font-size: 20px; font-weight: 700; padding: 10px 8px; border-radius: 14px;
+    border: 3px solid var(--blue); color: var(--navy); background: #fff; width: 100%; min-width: 0; text-align: center; }
+  .hr-today { display: block; width: 100%; margin: 12px 0 0; background: var(--yellow); color: var(--navy); border-color: var(--navy); box-shadow: 0 4px 0 var(--navy); }
+  .hr-day { text-align: center; font-size: 26px; font-weight: 700; color: var(--navy); margin: 18px 0 10px; }
+  .hr-time { padding: 16px 16px 6px; font-size: 34px; font-weight: 700; color: var(--navy); letter-spacing: 1px; }
+  .hr-time.closed { color: var(--red); }
+  .hr-time.none { font-size: 22px; color: #6A7B98; }
+  .hr-note { padding: 0 16px 12px; font-size: 18px; color: #36486B; line-height: 1.5; }
+  .hr-cover { padding: 0 16px 12px; font-size: 15px; color: #6A7B98; }
   .no { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px;
     padding: 0 6px; border-radius: 999px; color: #fff; font-size: 17px; font-weight: 700; }
   .c-T { background: #1E88E5; } .c-E { background: #E0337A; } .c-K { background: #2E9D4C; }
@@ -198,7 +210,20 @@
   <div class="tabs">
     <button class="tab on" data-tab="live">即時狀態</button>
     <button class="tab" data-tab="check">維修查詢</button>
+    <button class="tab" data-tab="hours">營業時間</button>
     <button class="tab" data-tab="remind">購票提醒</button>
+  </div>
+
+  <div id="tab-hours" class="hidden">
+    <div class="hr-date">
+      <button id="hrPrev">前一天</button>
+      <input type="date" id="hrDate">
+      <button id="hrNext">後一天</button>
+    </div>
+    <button class="hr-today" id="hrToday">回到今天</button>
+    <div class="hr-day" id="hrDay"></div>
+    <div id="hrList"><div class="lv-load">讀取中…</div></div>
+    <div class="help" id="hrMeta"></div>
   </div>
 
   <div id="tab-live">
@@ -584,17 +609,18 @@
 
   function showTab(t) {
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.classList.toggle("on", x.getAttribute("data-tab") === t); });
-    ["live", "check", "remind"].forEach(function (k) { $("tab-" + k).classList.toggle("hidden", t !== k); });
+    ["live", "check", "hours", "remind"].forEach(function (k) { $("tab-" + k).classList.toggle("hidden", t !== k); });
     try { localStorage.setItem("tab", t); } catch (e) {}
     if (t === "remind") load();
     if (t === "live" && window.LIVE_LOAD) window.LIVE_LOAD();
+    if (t === "hours" && window.HOURS_SHOW) window.HOURS_SHOW();
   }
   Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) {
     b.onclick = function () { showTab(b.getAttribute("data-tab")); };
   });
   var savedTab = null;
   try { savedTab = localStorage.getItem("tab"); } catch (e) {}
-  if (savedTab === "check" || savedTab === "remind") showTab(savedTab);
+  if (savedTab === "check" || savedTab === "remind" || savedTab === "hours") showTab(savedTab);
   Array.prototype.forEach.call(document.querySelectorAll(".item2"), function (b) {
     b.onclick = function () {
       rItem = b.getAttribute("data-item");
@@ -689,7 +715,10 @@
     }
     var st = STATUS[p.status] || STATUS.unknown;
     html += '<span class="pill ' + st[1] + '">' + st[0] + "</span></div>";
-    html += '<div class="lv-hours">' + (p.closedToday ? "今天休園" : p.hours ? "今日 " + esc(p.hours) : "今日營業時間：請看官網") +
+    var todayHr = (!p.hours && !p.closedToday && window.hoursFor) ? window.hoursFor(id, jpDate(new Date())) : null;
+    var hrText = p.closedToday || (todayHr && todayHr.closed) ? "今天休園" : p.hours ? "今日 " + esc(p.hours) :
+      todayHr ? "今日 " + esc(todayHr.open + "～" + todayHr.close) : "今日營業時間：請看官網";
+    html += '<div class="lv-hours">' + hrText +
       "<small>查詢時間 " + esc(p.checked || "") + "（台灣時間）</small></div>";
     if (p.shows || p.showsError) html += showsBlock(p);
 
@@ -1201,6 +1230,7 @@
   }, 30000);
 
   window.LIVE_LOAD = function () { load(false); };
+  window.LIVE_RERENDER = function () { if (PARK_IDS.some(function (id) { return results[id]; })) renderAll(); };
   // 畫面在「即時狀態」分頁時，每 2 分鐘自動更新
   timer = setInterval(function () {
     if (!document.hidden && !$("tab-live").classList.contains("hidden")) load(true);
@@ -1209,6 +1239,77 @@
     if (!document.hidden && !$("tab-live").classList.contains("hidden")) load(false);
   });
   if (!$("tab-live").classList.contains("hidden")) load(true);
+})();
+// ================= 營業時間（依日期查詢）=================
+(function () {
+  var NAMES = [["nagashima", "長島溫泉樂園"], ["legoland", "樂高樂園"], ["suzuka", "鈴鹿賽道樂園"], ["hirakata", "枚方公園"]];
+  var WD = ["日", "一", "二", "三", "四", "五", "六"];
+  var H = null, loading = false;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function jpToday() {
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function shift(ymd, n) {
+    var p = ymd.split("-"), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+    return d.toISOString().slice(0, 10);
+  }
+  function label(ymd) {
+    var p = ymd.split("-"), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    var s = +p[1] + "月" + (+p[2]) + "日（" + WD[d.getUTCDay()] + "）";
+    if (ymd === jpToday()) s = "今天　" + s;
+    else if (ymd === shift(jpToday(), 1)) s = "明天　" + s;
+    return s;
+  }
+  function slash(ymd) { return ymd.replace(/-/g, "/"); }
+
+  window.hoursFor = function (id, ymd) {
+    var p = H && H.parks && H.parks[id];
+    return p && p.days ? p.days[ymd] || null : null;
+  };
+
+  function render() {
+    var ymd = $("hrDate").value || jpToday();
+    $("hrDay").textContent = label(ymd);
+    if (!H) { $("hrList").innerHTML = '<div class="lv-load">' + (loading ? "讀取中…" : "營業時間資料讀取失敗，請稍後再試") + "</div>"; return; }
+    $("hrList").innerHTML = NAMES.map(function (n) {
+      var p = (H.parks || {})[n[0]] || {}, days = p.days || {}, keys = Object.keys(days).sort();
+      var e = days[ymd], html = '<section class="card lv-park"><div class="park-head"><span>' + n[1] + "</span>";
+      if (e && e.closed) {
+        html += '<span class="pill closed">休園</span></div><div class="hr-time closed">休園日</div>';
+      } else if (e) {
+        html += '<span class="pill open">營業</span></div><div class="hr-time">' + esc(e.open) + " ～ " + esc(e.close) + "</div>";
+        if (e.note) html += '<div class="hr-note">' + esc(e.note.replace("閉門30分後", "閉園時間後 30 分鐘關門")) + "</div>";
+      } else {
+        var after = keys.length && ymd > keys[keys.length - 1];
+        html += '<span class="pill wait">尚無資料</span></div><div class="hr-time none">' +
+          (after ? "官網還沒公布這一天的營業時間" : "官網日曆沒有這一天") + "</div>";
+      }
+      if (keys.length) html += '<div class="hr-cover">官網目前公布到 ' + slash(keys[keys.length - 1]) + "</div>";
+      html += '<a class="site" href="' + esc(p.url || "#") + '" target="_blank" rel="noopener">看官網營業日曆</a></section>';
+      return html;
+    }).join("");
+    $("hrMeta").textContent = "營業時間每天自動從各樂園官網更新兩次（最後更新 " + (H.generated_at || "") + "，日本時間）。實際以官網公告為準。";
+  }
+
+  function load() {
+    if (H || loading) return;
+    loading = true;
+    fetch("hours.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { H = d; }).catch(function () {}).then(function () {
+        loading = false; render();
+        if (window.LIVE_RERENDER) window.LIVE_RERENDER();
+      });
+  }
+
+  $("hrDate").value = jpToday();
+  $("hrDate").onchange = render;
+  $("hrPrev").onclick = function () { $("hrDate").value = shift($("hrDate").value || jpToday(), -1); render(); };
+  $("hrNext").onclick = function () { $("hrDate").value = shift($("hrDate").value || jpToday(), 1); render(); };
+  $("hrToday").onclick = function () { $("hrDate").value = jpToday(); render(); };
+  window.HOURS_SHOW = function () { render(); load(); };
+  load();
 })();
 </script>
 </body>

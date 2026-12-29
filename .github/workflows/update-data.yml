@@ -22,10 +22,14 @@ jobs:
         run: python park_maintenance_checker.py --export docs/data.json --days 240
       - name: 翻譯成繁體中文
         run: python translate_data.py docs/data.json
+      - name: 抓取各樂園營業時間
+        run: python fetch_hours.py docs/hours.json
+        continue-on-error: true
       - name: 存回儲存庫
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
           git add docs/data.json docs/translations.json
+          git add docs/hours.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "更新維修資料 $(date -u +%F)"
           git push
