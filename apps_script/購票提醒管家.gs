@@ -54,6 +54,7 @@ function doGet(e) {
     else if (p.action === 'add') out = { ok: true, list: addReminder(p.item, p.visit, p.note, p.to) };
     else if (p.action === 'delete') out = { ok: true, list: deleteReminder(p.id) };
     else if (p.action === 'test') out = { ok: true, message: sendTest(p.rid) };
+    else if (p.action === 'sendNow') out = { ok: true, message: sendNow(p.id, p.kind), list: getReminders() };
     else if (p.action === 'addRecipient') { addRecipient(p.name, p.lineId); out = { ok: true }; }
     else if (p.action === 'delRecipient') { delRecipient(p.rid); out = { ok: true }; }
     else throw new Error('未知的動作');
@@ -285,6 +286,33 @@ function sendTest(rid) {
   return '已傳測試訊息給 ' + x.name;
 }
 
+/** 手動立即發送：kind = early（團員通知）或 main（開賣提醒）。發送後標記已發，到時候不會重複發 */
+function sendNow(id, kind) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('系統忙碌中，請再按一次');
+  try {
+    var list = loadList_();
+    var r = list.filter(function (x) { return x.id === id; })[0];
+    if (!r) throw new Error('找不到這筆提醒');
+    var cfg = ITEMS[r.item];
+    if (kind === 'early' && !cfg.earlyDays) throw new Error('這個項目沒有團員通知');
+    var targets = targetsOf_(r);
+    if (!targets.length) throw new Error('這筆提醒沒有收件人');
+    var msg = kind === 'early' ? buildEarlyMessage_(r, cfg) : buildMessage_(r, cfg);
+    var ok = [], fails = [];
+    targets.forEach(function (x) {
+      try { pushLine_(x.to, msg); ok.push(x.name); } catch (e) { fails.push(x.name); }
+    });
+    if (kind === 'early') r.earlySent = true; else { r.sent = true; r.earlySent = true; }
+    r.fail = fails.length ? fails.join('、') + ' 沒收到' : '';
+    saveList_(list);
+    if (!ok.length) throw new Error('發送失敗：' + fails.join('、') + ' 沒收到');
+    return '已傳給 ' + ok.join('、') + (fails.length ? '（' + fails.join('、') + ' 沒收到）' : '');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** 取得某樂園在入園日的維修設施（中文） */
 function maintenanceOn_(parkId, visit) {
   try {
@@ -333,9 +361,14 @@ function buildMessage_(r, cfg) {
       '\n網路票在 asoview 購買，買了以後 1 個月內有效，不用指定日期。';
   }
   var tw = new Date(r.saleMs + TW_OFFSET);
+  var nowTw = new Date(Date.now() + TW_OFFSET);
+  var dayDiff = Math.round((Date.UTC(tw.getUTCFullYear(), tw.getUTCMonth(), tw.getUTCDate()) -
+    Date.UTC(nowTw.getUTCFullYear(), nowTw.getUTCMonth(), nowTw.getUTCDate())) / 86400000);
+  var wd = ['日', '一', '二', '三', '四', '五', '六'][tw.getUTCDay()];
+  var when = (dayDiff === 0 ? '今天 ' : dayDiff === 1 ? '明天 ' : '') + (tw.getUTCMonth() + 1) + '/' + tw.getUTCDate() + '（週' + wd + '）';
   var msg =
     '【' + cfg.name + ' 購買提醒】\n' +
-    '明天 ' + (tw.getUTCMonth() + 1) + '/' + tw.getUTCDate() + ' 台灣時間 23:00 開賣\n' +
+    when + ' 台灣時間 23:00 開賣\n' +
     '樂園：' + cfg.park + '\n' +
     '入園日：' + fmtVisit_(r.visit) +
     (r.note ? '\n備註：' + r.note : '');

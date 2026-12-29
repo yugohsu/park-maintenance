@@ -108,6 +108,11 @@
   .rem .mt { font-size: 17px; color: var(--blue); margin-top: 4px; }
   .tag { display: inline-block; background: var(--yellow); color: var(--navy); border-radius: 999px; padding: 1px 12px; margin: 6px 6px 0 0; font-size: 17px; }
   .tag.done { background: #E3EDFA; }
+  .sends { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .sendnow { font: inherit; font-size: 18px; font-weight: 800; color: #fff; background: var(--blue); border: 0;
+    border-radius: 999px; padding: 10px 18px; box-shadow: 0 3px 0 var(--navy); cursor: pointer; }
+  .sendnow:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--navy); }
+  .sendnow:disabled { opacity: .55; }
   .del { float: right; font: inherit; font-size: 16px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--red); background: #fff; color: var(--red); }
   .hidden { display: none; }
   .who { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -601,6 +606,14 @@
     });
   }
 
+  function sendBtns(r) {
+    if (r.past) return "";
+    var b = "";
+    if (r.item === "usj" && !r.sent) b += '<button class="sendnow" data-send="' + r.id + '|early">立即發送 團員通知</button>';
+    b += '<button class="sendnow" data-send="' + r.id + '|main">立即發送 ' + (r.item === "usj" ? "開賣提醒" : "提醒") + "</button>";
+    return '<div class="sends">' + b + "</div>";
+  }
+
   function earlyTag(r) {
     if (r.item !== "usj" || r.sent) return "";
     var p = localPreview("usj", r.visitRaw || "");
@@ -619,8 +632,22 @@
         '<span class="tag' + (r.sent ? " done" : "") + '">' + (r.sent ? "已提醒" : "LINE 提醒 " + esc(r.notify)) + "</span>" +
         (r.toNames ? '<div class="mt">傳給：' + esc(r.toNames) + "</div>" : "") +
         (r.fail ? '<div class="warn">' + esc(r.fail) + "</div>" : "") +
+        sendBtns(r) +
         (r.item === "suzuka" ? '<div class="mt">' + esc(maint(r.visitRaw)) + "</div>" : "") + "</div>";
     }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#rList .sendnow"), function (b) {
+      b.onclick = function () {
+        var v = b.getAttribute("data-send").split("|");
+        var r = list.filter(function (x) { return x.id === v[0]; })[0];
+        if (!r) return;
+        var what = v[1] === "early" ? "團員通知（附購買教學）" : (r.item === "usj" ? "開賣提醒" : "提醒");
+        if (!confirm("現在就把「" + r.itemName + "」的" + what + "傳給：" + (r.toNames || "收件人") + "？\n發送後，到時候就不會再自動發這一則。")) return;
+        b.disabled = true; b.textContent = "發送中…";
+        api({ action: "sendNow", id: v[0], kind: v[1] }).then(function (d) {
+          render(d.list); renderRcp(d.recipients); toast(d.message || "已發送");
+        }, function (e) { toast(e.message); b.disabled = false; b.textContent = "再試一次"; });
+      };
+    });
     Array.prototype.forEach.call(document.querySelectorAll("#rList .del"), function (b) {
       b.onclick = function () {
         if (!confirm("確定刪除這筆提醒？")) return;
