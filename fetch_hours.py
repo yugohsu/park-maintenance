@@ -8,7 +8,7 @@
   樂高樂園      https://www.legoland.jp/api/openinghours/getcalendar?lang=ja-JP&locationIds=1716
   鈴鹿賽道樂園  https://www.suzukacircuit.jp/park/fee/  （頁面裡的營業時間・票價日曆）
   枚方公園      https://www.hirakatapark.co.jp/information/calendar/
-  日本環球影城  https://mobile-service.usj.co.jp/api/Venues/10251/Hours
+  日本環球影城  https://queue-times.com/parks/284/calendar/YYYY/MM （資料來自環球官網）
 
 某個樂園這次抓不到時，會保留上一次抓到的資料，不會把它清空。
 """
@@ -181,21 +181,32 @@ def hirakata():
 
 # ---------------------------------------------------------------- 環球影城
 def usj():
-    """官網「営業時間・スケジュール」頁用的 API（一次給一整年）。環球全年無休，沒有休園日。"""
-    end = (datetime.now(JST).date() + timedelta(days=400)).strftime("%m/%d/%Y")
-    j = get("https://mobile-service.usj.co.jp/api/Venues/10251/Hours?endDate=" + end,
-            headers={"Referer": "https://www.usj.co.jp/", "Origin": "https://www.usj.co.jp"}).json()
+    """環球官網的營業時間 API 需要登入權杖，改讀 Queue-Times.com 的日曆（資料來自官網）。環球全年無休。"""
     days = {}
-    for d in j:
-        k = d.get("Date")
-        o, c = d.get("OpenTimeString") or "", d.get("CloseTimeString") or ""
-        mo, mc = re.search(r"T(\d{2}):(\d{2})", o), re.search(r"T(\d{2}):(\d{2})", c)
-        if not (k and mo and mc):
-            continue
-        e = {"open": hm(mo.group(1), mo.group(2)), "close": hm(mc.group(1), mc.group(2))}
-        if o[:10] != k:
-            e["note"] = "前一天 %s 開園（跨夜營業）" % e["open"]
-        days[k] = e
+    today = datetime.now(JST).date()
+    y, m, empty = today.year, today.month, 0
+    for _ in range(14):
+        url = "https://queue-times.com/parks/284/calendar/%04d/%02d" % (y, m)
+        soup = BeautifulSoup(get(url).text, "html.parser")
+        n = 0
+        for a in soup.select("a.calendar-day"):
+            mk = re.search(r"/calendar/(\d{4})/(\d{1,2})/(\d{1,2})", a.get("href", ""))
+            hrs = a.select_one(".calendar-day-hours") or a.select_one(".calendar-day-period")
+            if not (mk and hrs):
+                continue
+            e = day_entry(hrs.get_text(" ", strip=True))
+            if not e or e.get("closed"):
+                continue
+            key = "%04d-%02d-%02d" % (int(mk.group(1)), int(mk.group(2)), int(mk.group(3)))
+            if int(mk.group(2)) == m:
+                n += 1
+            days[key] = e
+        empty = empty + 1 if n == 0 else 0
+        if empty >= 2:
+            break
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
     return {"url": "https://www.usj.co.jp/web/ja/jp/park-guide/schedule/park-hour", "days": days}
 
 
