@@ -108,6 +108,13 @@
   .rem .mt { font-size: 17px; color: var(--blue); margin-top: 4px; }
   .tag { display: inline-block; background: var(--yellow); color: var(--navy); border-radius: 999px; padding: 1px 12px; margin: 6px 6px 0 0; font-size: 17px; }
   .tag.done { background: #E3EDFA; }
+  .idg { margin-top: 16px; background: #eef3fb; border-radius: 14px; padding: 14px 14px 6px; color: var(--navy); }
+  .idg-t { font-size: 21px; font-weight: 800; margin-bottom: 6px; }
+  .idg-s { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+  .idg-p { background: var(--blue); color: #fff; font-weight: 800; font-size: 18px; border-radius: 999px; padding: 3px 14px; }
+  .idg-k { background: var(--yellow); color: var(--navy); font-weight: 800; font-size: 17px; border-radius: 999px; padding: 3px 12px; }
+  .idg ol { margin: 4px 0 0; padding-left: 26px; }
+  .idg li, .idg p { font-size: 18px; line-height: 1.55; margin: 0 0 6px; }
   .sends { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .sendnow { font: inherit; font-size: 18px; font-weight: 800; color: #fff; background: var(--blue); border: 0;
     border-radius: 999px; padding: 10px 18px; box-shadow: 0 3px 0 var(--navy); cursor: pointer; }
@@ -333,7 +340,30 @@
         <label style="margin-top:14px"><span>名字</span><input type="text" id="rName" maxlength="20" placeholder="例如：芊爸"></label>
         <label><span>LINE ID</span><input type="text" id="rLineId" placeholder="U 或 C 開頭，共 33 碼" autocapitalize="off" autocorrect="off"></label>
         <div class="bottom" style="margin-top:12px"><button id="rAddRcp">新增收件人</button></div>
-        <div class="help">個人：對方要先加芊芊助手好友，ID 是 U 開頭。<br>群組：芊芊助手要在群組裡，ID 是 C 開頭。<br>每多傳一個人，就多用 1 則芊芊助手的免費訊息。</div>
+        <div class="idg">
+          <div class="idg-t">怎麼找 LINE ID</div>
+          <div class="idg-s"><span class="idg-p">你自己</span><span class="idg-k">U 開頭</span></div>
+          <ol>
+            <li>用電腦打開 developers.line.biz，用你的 LINE 帳號登入</li>
+            <li>點芊芊助手所在的 Provider，再點芊芊助手的 Messaging API 頻道</li>
+            <li>在「Basic settings」頁面拉到最下面，「Your user ID」就是你的 ID</li>
+          </ol>
+          <div class="idg-s"><span class="idg-p">團員或其他人</span><span class="idg-k">U 開頭</span></div>
+          <ol>
+            <li>請對方加芊芊助手好友，再傳任何一句話給芊芊助手</li>
+            <li>LINE App 裡看不到別人的 ID，只有芊芊助手的 Webhook 收得到</li>
+            <li>到你接芊芊助手 Webhook 的那個程式的紀錄裡，找這則訊息的 userId</li>
+          </ol>
+          <div class="idg-s"><span class="idg-p">LINE 群組</span><span class="idg-k">C 開頭</span></div>
+          <ol>
+            <li>到 LINE 官方帳號管理後台：設定 → 帳號設定，打開「接受邀請加入群組或多人聊天室」</li>
+            <li>把芊芊助手邀進群組，在群組裡傳任何一句話</li>
+            <li>同樣到 Webhook 的紀錄裡，找這則訊息的 groupId</li>
+          </ol>
+          <div class="idg-s"><span class="idg-p">訊息額度</span></div>
+          <p>芊芊助手免費方案每月 200 則。傳給個人，一個人算 1 則；傳到群組，群組裡有幾個人就算幾則。</p>
+          <p>新增後可以按收件人旁邊的「測試」，確認對方收得到。</p>
+        </div>
       </div>
     </section>
   </div>
