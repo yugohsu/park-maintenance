@@ -2,6 +2,7 @@
 // 官方資料只允許私人使用，所以公開的檔案是加密的，只有私人連結能打開。
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { highways } from './hw.mjs';
 
 const PUBLIC_KEY = {"kty":"EC","crv":"P-256","x":"Q-0hyOALB30Kooqc_LrTqqCMlCF594JYthFJbibribU","y":"xfPDhHRoNwAA5bP7H3-Wt8Ixbk4pPW3QpWh47fVQ25w"};
 
@@ -124,7 +125,7 @@ async function kintetsu() {
 }
 
 async function build() {
-  const rail = kintetsu();
+  const rail = kintetsu(), high = highways();
   const pages = await Promise.all(LISTS.map(l => getPage(BASE + l.file)));
   let closed = [], times = [], failed = 0;
   pages.forEach((html, i) => {
@@ -138,7 +139,7 @@ async function build() {
   details.forEach((html, i) => { closed[i].detail = parseDetail_(html); });
   times.sort();
   // 有任何一份清單沒讀到，地圖就不會顯示成「沒封路」
-  return { ok: failed === 0, time: times[0] || '', closed, kintetsu: await rail };
+  return { ok: failed === 0, time: times[0] || '', closed, kintetsu: await rail, hw: await high };
 }
 
 async function encrypt(obj) {
@@ -155,21 +156,24 @@ const data = await build();
 mkdirSync('road-out', { recursive: true });
 writeFileSync('road-out/data.json', JSON.stringify(await encrypt(data)));
 // 紀錄檔是公開的，只印有沒有讀到，不印路況內容
-console.log(data.ok ? '官方資料讀取成功' : '官方資料沒讀完整', data.time, data.kintetsu ? '近鐵讀取成功' : '近鐵沒讀到');
+console.log(data.ok ? '官方資料讀取成功' : '官方資料沒讀完整', data.time, data.kintetsu ? '近鐵讀取成功' : '近鐵沒讀到', '高速讀到 ' + ['E41', 'E67', 'E1A'].filter(k => data.hw[k].s !== 'ask').length + '/3');
 
 // 每 10 分鐘比對一次，行程會走的路有變化就留下 road-out/notify，由排程寄信通知。
 // 公開的 state.json 只有比對用的代碼，不含路況內容。
 export function compare(data, old, now) {
   const roads = ['156', '158', '41', '471', 'shin', '22', '23', '1', '359'];
-  const code = createHash('sha256').update(JSON.stringify(data.closed.filter(c => roads.includes(c.road))
+  // 高速沒讀完整時，沿用上一次的高速代碼，以免誤報
+  const hw = data.hw || {}, full = ['E41', 'E67', 'E1A'].every(k => hw[k] && hw[k].s !== 'ask');
+  const hp = full ? createHash('sha256').update(JSON.stringify(['E41', 'E67', 'E1A'].map(k => hw[k].c))).digest('hex') : (old && old.hp) || '';
+  const code = createHash('sha256').update(hp + JSON.stringify(data.closed.filter(c => roads.includes(c.road))
     .map(c => [c.road, c.section, (c.detail || {}).kind || '']).sort())).digest('hex');
   // 沒讀完整，或有一段沒讀到是哪種規制，就不比對，以免誤報
   if (!data.ok || data.closed.some(c => !c.detail || !c.detail.kind)) return { state: old, notify: '' };
-  if (!old || !old.sent) return { state: { sent: code, last: code, at: now }, notify: 'start' };
-  if (now - old.at < 590) return { state: { ...old, last: code }, notify: '' };
+  if (!old || !old.sent) return { state: { sent: code, last: code, at: now, hp }, notify: 'start' };
+  if (now - old.at < 590) return { state: { ...old, last: code, hp }, notify: '' };
   // 連續兩次讀到一樣的新狀況才通知
-  if (code !== old.sent && code === old.last) return { state: { sent: code, last: code, at: now }, notify: 'change' };
-  return { state: { ...old, last: code, at: code === old.sent ? now : old.at }, notify: '' };
+  if (code !== old.sent && code === old.last) return { state: { sent: code, last: code, at: now, hp }, notify: 'change' };
+  return { state: { ...old, last: code, at: code === old.sent ? now : old.at, hp }, notify: '' };
 }
 let old = null;
 try { old = JSON.parse(readFileSync('road-out/state.json', 'utf8')); } catch (e) { /* 第一次 */ }

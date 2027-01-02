@@ -90,7 +90,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=21" target="_self">看樂園</a><a href="../flight/?v=21" target="_self">找機票</a></nav>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=22" target="_self">看樂園</a><a href="../flight/?v=22" target="_self">找機票</a></nav>
 <div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
@@ -104,7 +104,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 <div id="key"></div>
 <div id="links"></div>
 <div id="hws" role="dialog" aria-label="確認高速公路"><h2 id="hwt"></h2><p>1. 先看官方現況</p><a id="hwa"></a><a href="https://ihighway.jp/pcsite/map/?area=area05">看全區高速地圖（iHighway）</a><p>2. 有沒有看到 <b>通行止め</b>？</p><button class="big" id="hwok" type="button">沒有，可以走</button><button class="big no" id="hwno" type="button">有，封路了</button><div id="ics"><p id="ich"></p><div id="icl"></div><button class="big no" id="icd" type="button">完成</button></div><button class="big back" id="hwx" type="button">返回</button></div>
-<small>一般道路來源：國土交通省 道路情報提供システム。高速公路由你看過官方頁後自己標記。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small>
+<small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small>
 <div id="box"></div>
 <script>
 {
@@ -150,7 +150,15 @@ function hwLink(){
  return ok;
 }
 hwLink();
-function hwState(r){var m=mark[r];return m&&Date.now()-m.t<7200000?m:null}
+// 自動讀到的官方公告（40 分鐘內），加上手動或連結帶來的結果（2 小時內）
+function hwAuto(r){var h=last&&last.hw;return h&&h[r]&&Date.now()-h.t<2400000?h[r]:null}
+function hwState(r){
+ var m=mark[r],a=hwAuto(r);if(m&&Date.now()-m.t>=7200000)m=null;
+ // 公告之後才確認的結果優先；之後又有新公告就用新的
+ var n=a&&a.n&&a.n.match(/^(\d\d)\/(\d\d) (\d\d:\d\d)$/),nt=n?Date.parse('2027-'+n[1]+'-'+n[2]+'T'+n[3]+':00+09:00'):0;
+ if(m&&(m.c.length||!a||a.s!=='shut'||m.t>nt))return m;
+ return a&&a.s!=='ask'?{t:last.hw.t,c:a.c,auto:1,n:a.n}:m;
+}
 function hwClosed(){return [].concat.apply([],Object.keys(HW).map(function(r){var m=hwState(r);return m?m.c.map(function(x){return {road:r,a:x[0],b:x[1],hw:1,section:HW[r].ic[x[0]]+'IC～'+HW[r].ic[x[1]]+'IC',detail:{kind:'通行止'}}}):[]}))}
 function whole(r){var n=ROADS[r];return {road:r,a:n[0][0],b:n[n.length-1][0]}}
 function hwUnknown(){return Object.keys(HW).filter(function(r){return !hwState(r)}).map(whole)}
@@ -528,7 +536,7 @@ function dayInfo(){
  var bad=0,T=TRIP[day];b.append(md(day)+' '+T.map(tiny).join('→'));b.appendChild(document.createElement('br'));
  function pill(t,c){var p=document.createElement('b');p.textContent=t;p.style.background=c;b.appendChild(p)}
  shown.forEach(function(s,i){if(!s.step)return;var j=jd(i);if(j.k!=='go'){bad++;pill((j.k!=='no'&&/東急/.test(s.n)?tiny(org(s))+'→':'')+tiny(s.n)+' '+j.t,j.col)}});
- if(!bad)pill(shown.some(function(s,i){return s.step&&jd(i).wait})?'一般道路沒封路':'沒封路',GO);
+ if(!bad)pill(shown.some(function(s,i){return s.step&&jd(i).wait})?'一般道路沒封路':'沒有封路通報',GO);
  // 中間的點去不了時，看能不能直接到當天的終點
  else{var a=find1(T[0]),z=find1(T[T.length-1]);
   if(a!==z&&T.length>2&&last.ok&&judge({at:z.at||HOME,from:a.at||HOME},last).k==='go')pill('直達'+short(z.n)+' 可以走',GO)}
@@ -553,7 +561,9 @@ function hwBar(){
   var m=hwState(r),k=document.createElement('button'),s=document.createElement('span');k.type='button';
   k.className=!m?'un':m.c.length?'sh':'';
   k.textContent=!m?'確認高速公路：'+HW[r].n:HW[r].n+(m.c.length?' 封路':' 沒封路');
-  s.textContent=!m?'先看官方頁，再回來按結果':(m.c.length?m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，':'')+ago(m.t)+'確認，按一下重看';
+  var who=r==='E67'?'高山國道事務所 ':'NEXCO 公告 ',a=hwAuto(r);if(!m&&a&&a.n)k.textContent=HW[r].n+' 有封路公告';
+  if(m&&m.auto&&!m.c.length&&r!=='E67')k.textContent=HW[r].n+' 沒有封路公告';
+  s.textContent=m&&m.auto?(m.c.length?m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，'+who+(m.n||''):r==='E67'?who+(m.n||''):ago(m.t)+'自動查，小事故封路可能沒列'):!m?'先看官方頁，再回來按結果':(m.c.length?m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，':'')+ago(m.t)+'確認，按一下重看';
   k.appendChild(s);k.onclick=function(){hwOpen(r)};b.appendChild(k);
  });
 }
@@ -578,7 +588,7 @@ $('icd').onclick=function(){hwSave(sel)};
 $('hwx').onclick=function(){$('hws').style.display='none'};
 var hwSig='';
 // 標記超過兩小時就回到「要確認」
-function hwTick(){var s=hwUnknown().length;if(hwSig!==''&&s!==hwSig&&last)draw(last);hwSig=s;if(last)hwBar()}
+function hwTick(){var s=JSON.stringify(Object.keys(HW).map(function(r){return (hwState(r)||{}).c||0}));if(hwSig!==''&&s!==hwSig&&last)draw(last);hwSig=s;if(last)hwBar()}
 function stamp(d){
  dayInfo();hwBar();
  $('t').textContent=d.time?d.time.slice(5).replace('-','/').replace('T',' '):'沒有資料';
