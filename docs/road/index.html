@@ -156,7 +156,7 @@ function hwState(r){
  var m=mark[r],a=hwAuto(r);if(m&&Date.now()-m.t>=7200000)m=null;
  // 公告之後才確認的結果優先；之後又有新公告就用新的
  var n=a&&a.n&&a.n.match(/^(\d\d)\/(\d\d) (\d\d:\d\d)$/),nt=n?Date.parse('2027-'+n[1]+'-'+n[2]+'T'+n[3]+':00+09:00'):0;
- if(m&&(m.c.length||!a||a.s!=='shut'||m.t>nt))return m;
+ if(m&&(!a||a.s==='ask'||m.t>=nt))return m;
  return a&&a.s!=='ask'?{t:last.hw.t,c:a.c,auto:1,n:a.n}:m;
 }
 function hwClosed(){return [].concat.apply([],Object.keys(HW).map(function(r){var m=hwState(r);return m?m.c.map(function(x){return {road:r,a:x[0],b:x[1],hw:1,section:HW[r].ic[x[0]]+'IC～'+HW[r].ic[x[1]]+'IC',detail:{kind:'通行止'}}}):[]}))}
