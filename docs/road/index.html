@@ -40,7 +40,9 @@ svg text{font-weight:800;fill:#0b2350;paint-order:stroke;stroke:#e9f1ff;stroke-w
 .bad{font-size:19px;fill:#e0102c!important}
 svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 .waycase{fill:none;stroke:#ffd21f;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
-.dim{opacity:.3}
+.dim{opacity:.3}.faint{opacity:.45}
+.quiet{fill:none;stroke:#cdd5e2;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.quietx{fill:none;stroke:#e6b9c0;stroke-width:5;stroke-dasharray:2 9;stroke-linecap:round}
 .nodata .road{stroke:#8b97ad}
 [data-i]{cursor:pointer}
 #key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:8px 10px;font-size:17px}
@@ -48,11 +50,11 @@ svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 .hwy{fill:none;stroke:#0a8a46;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
 .hwy.q{stroke-dasharray:3 12}
 [data-h]{cursor:pointer}
-#hwbar{max-width:560px;margin:0 auto;padding:4px 14px 6px}
-#hwbar button{display:block;width:100%;min-height:62px;margin:4px 0;padding:8px 10px;background:#0a7a3c;color:#fff;box-shadow:none;font-size:21px;line-height:1.3}
+#hwbar{max-width:560px;margin:0 auto;padding:6px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#hwbar button{width:100%;min-height:62px;padding:7px 6px;background:#0a7a3c;color:#fff;box-shadow:none;font-size:21px;line-height:1.3}
 #hwbar span{display:block;font-size:18px}
 #hwbar .un{background:#ffd21f;color:#0b2350}
-#hwbar .sh{background:#e0102c}
+#hwbar .sh{background:#e0102c;grid-column:1/-1;order:-1}
 #hws{display:none;position:fixed;inset:0;z-index:6;background:#e9f1ff;overflow:auto;padding:16px 16px 40px}
 #hws>*{max-width:532px;margin-left:auto;margin-right:auto}
 #hws h2{font-size:25px;margin:6px 0 10px;color:#0b3d91}
@@ -70,6 +72,7 @@ svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 #zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:8px}
 #zoom button{width:50px;min-height:50px;padding:0;font-size:32px;line-height:1;box-shadow:0 2px 6px #0b235055}
 #zoom #fit{font-size:18px;background:#0b3d91;color:#fff;display:none}
+#src{text-align:center;padding:4px 0 24px;color:#8b97ad}#src summary{display:inline-block;padding:10px;font-size:14px;list-style:none;cursor:pointer}#src summary::-webkit-details-marker{display:none}
 small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
 #add{display:block;width:calc(100% - 28px);max-width:532px;margin:4px auto 8px}
 #sheet{display:none;position:fixed;inset:0;z-index:5;background:#e9f1ff;overflow:auto;padding:16px 16px 40px}
@@ -90,7 +93,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=22" target="_self">看樂園</a><a href="../flight/?v=22" target="_self">找機票</a></nav>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=23" target="_self">看樂園</a><a href="../flight/?v=23" target="_self">找機票</a></nav>
 <div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
@@ -104,7 +107,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 <div id="key"></div>
 <div id="links"></div>
 <div id="hws" role="dialog" aria-label="確認高速公路"><h2 id="hwt"></h2><p>1. 先看官方現況</p><a id="hwa"></a><a href="https://ihighway.jp/pcsite/map/?area=area05">看全區高速地圖（iHighway）</a><p>2. 有沒有看到 <b>通行止め</b>？</p><button class="big" id="hwok" type="button">沒有，可以走</button><button class="big no" id="hwno" type="button">有，封路了</button><div id="ics"><p id="ich"></p><div id="icl"></div><button class="big no" id="icd" type="button">完成</button></div><button class="big back" id="hwx" type="button">返回</button></div>
-<small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small>
+<details id="src"><summary>資料來源</summary><small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本、名古屋高速道路公社 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small></details>
 <div id="box"></div>
 <script>
 {
@@ -121,28 +124,42 @@ var ROADS={
  '471':[[0,36.33,137.3],[.3,36.308,137.328],[.6,36.296,137.37],[1,36.272,137.404],[1.4,36.26,137.437],[1.7,36.25,137.484],[2,36.245,137.51],[2.3,36.238,137.528],[2.5,36.224,137.535],[2.7,36.212,137.545],[3,36.19,137.55]],
  '23':[[0,35.17,136.91],[.5,35.128,136.907],[1,35.085,136.9],[1.3,35.053,136.893],[1.6,35.052,136.845],[1.8,35.062,136.809],[2,35.06,136.785],[2.5,35.047,136.76],[3,35.034,136.733],[3.5,35.02,136.675],[4,34.966,136.637],[4.5,34.917,136.633],[5,34.868,136.61],[5.3,34.863,136.57],[5.5,34.848,136.553]],
  // 高速公路：第四個數字是畫圖時往旁邊移幾格，免得和 156 號疊在一起
- E41:[[1,35.34,136.793,-7],[2,35.391,136.815,13],[3,35.525,136.904,-13],[3.3,35.61,136.94,-13],[3.6,35.68,136.965,-13],[4,35.751,136.943,-13],[4.4,35.79,136.905,-13],[5,35.87,136.873,13],[6,35.934,136.879,13],[6.5,35.998,136.9,14],[7,36.018,136.964,8],[8,36.139,137.082,-4],[8.5,36.2235,137.015,0],[8.8,36.238,136.925,8],[9,36.267,136.898,-13],[9.5,36.33,136.882,-13],[10,36.389,136.878,-13],[11,36.536,136.89,-8],[12,36.6246,136.908,0],[13,36.623,136.949,0]],
+ E41:[[0,35.2836,136.7737,0],[1,35.34,136.793,-7],[2,35.391,136.815,13],[3,35.525,136.904,-13],[3.3,35.61,136.94,-13],[3.6,35.68,136.965,-13],[4,35.751,136.943,-13],[4.4,35.79,136.905,-13],[5,35.87,136.873,13],[6,35.934,136.879,13],[6.5,35.998,136.9,14],[7,36.018,136.964,8],[8,36.139,137.082,-4],[8.5,36.2235,137.015,0],[8.8,36.238,136.925,8],[9,36.267,136.898,-13],[9.5,36.33,136.882,-13],[10,36.389,136.878,-13],[11,36.536,136.89,-8],[12,36.6246,136.908,0],[13,36.623,136.949,0]],
  E67:[[0,36.139,137.082,-4],[.5,36.172,137.15,0],[1,36.164,137.227,0]],
- E1A:[[0,35.0526,136.8518,0],[1,35.0325,136.7263,0],[2,35.047,136.579,0],[3,34.931,136.488,0]],
+ E1A:[[-1,35.0515,136.889],[0,35.0526,136.8518],[1,35.0325,136.7263],[2,35.043,136.625]],
+ E23:[[0,35.156,136.818],[.5,35.115,136.745],[1,35.068,136.645],[2,35.043,136.625],[3,34.931,136.488]],
+ E1:[[0,35.2735,136.8317],[1,35.2836,136.7737]],
+ NN:[[0,35.17,136.91],[.5,35.178,136.89],[1,35.222,136.855],[2,35.2735,136.8317]],
+ NS:[[0,35.17,136.91],[.3,35.152,136.893],[1,35.0515,136.889]],
+ NW:[[0,35.17,136.91],[.3,35.152,136.893],[1,35.156,136.818]],
  shin:[[0,36.245,137.51],[.3,36.248,137.539],[.6,36.264,137.56],[.8,36.274,137.572],[1,36.286,137.576]]
 };
 // 路和路相接的地方
 var JOIN=[['156',2,'472',0],['156',2,'256',0],['156',6,'158',1],['156',10,'359',1],['359',0,'41',15],['41',10,'158',3],['41',13,'471',0],['41',4.5,'256',2],['471',3,'158',5],['471',2,'shin',0],['472',3,'158',2],['1',0,'41',-1],['23',0,'41',-1],['1',3,'23',4],['1',2,'23',3],['22',0,'41',-1],['22',1,'156',-1],
  ['22',.74,'E41',1],['156',0,'E41',3],['156',2,'E41',4],['156',4,'E41',5],['156',5,'E41',6],['158',1.15,'E41',7],['158',1.85,'E41',8],['E41',8,'E67',0],['41',10,'E67',1],['156',7,'E41',9],['156',7.7,'E41',10],['156',10,'E41',13],
- ['23',1.6,'E1A',0],['23',3,'E1A',1],['23',5.5,'E1A',3]];
+ ['23',1.6,'E1A',0],['23',3,'E1A',1],['23',5.5,'E23',3],
+ ['NN',0,'41',-1],['NS',0,'41',-1],['NW',0,'41',-1],['NN',2,'E1',0],['E1',1,'E41',0],['NS',1,'E1A',-1],['NW',1,'E23',0],['E1A',2,'E23',2]];
 // 高速公路：交流道名稱、官方頁。狀態由使用者看過官方頁後標記，兩小時後要重新確認
 var HW={
- E41:{n:'東海北陸道',jp:'東海北陸道',url:'https://roadway.yahoo.co.jp/traffic/road/1045011/list',ic:{1:'一宮木曽川',2:'岐阜各務原',3:'美濃',4:'郡上八幡',5:'白鳥',6:'高鷲',7:'荘川',8:'飛騨清見',9:'白川郷',10:'五箇山',11:'福光',12:'小矢部砺波',13:'砺波'}},
- E67:{n:'中部縱貫道',jp:'中部縦貫道',url:'https://roadway.yahoo.co.jp/traffic/road/3543010/list',ic:{0:'飛騨清見',1:'高山'}},
- E1A:{n:'伊勢灣岸道、東名阪',jp:'伊勢湾岸道・東名阪道',url:'https://roadway.yahoo.co.jp/traffic/pref/24/list',ic:{0:'名港中央',1:'湾岸長島',2:'四日市',3:'鈴鹿'}}
+ E41:{n:'東海北陸道',jp:'東海北陸道',url:'https://roadway.yahoo.co.jp/traffic/road/1045011/list',ic:{0:'一宮JCT',1:'一宮木曽川',2:'岐阜各務原',3:'美濃',4:'郡上八幡',5:'白鳥',6:'高鷲',7:'荘川',8:'飛騨清見',9:'白川郷',10:'五箇山',11:'福光',12:'小矢部砺波',13:'砺波'}},
+ E67:{n:'中部縱貫道',jp:'中部縦貫道',url:'https://roadway.yahoo.co.jp/traffic/road/3543010/list',ic:{0:'飛騨清見',1:'高山'},one:'，只看 高山～飛騨清見 這段'},
+ E1A:{n:'伊勢灣岸道',jp:'伊勢湾岸道',url:'https://roadway.yahoo.co.jp/traffic/pref/24/list',ic:{'-1':'東海JCT',0:'名港中央',1:'湾岸長島',2:'四日市JCT'}},
+ E23:{n:'東名阪道',jp:'東名阪道',url:'https://roadway.yahoo.co.jp/traffic/pref/24/road/1047010/list',ic:{0:'名古屋西JCT',1:'桑名',2:'四日市JCT',3:'鈴鹿'}},
+ E1:{n:'名神高速',jp:'名神高速',url:'https://roadway.yahoo.co.jp/traffic/road/1041009/list',ic:{0:'一宮',1:'一宮JCT'},one:'，只看 一宮～一宮JCT 這段'},
+ // 名古屋高速三條一起看，狀態記在 NE
+ NN:{g:'NE',n:'名古屋高速',jp:'名古屋高速',url:'https://www.nagoya-expressway.or.jp/',ic:{0:'名古屋',2:'一宮'},one:''},
+ NS:{g:'NE',n:'名古屋高速',jp:'名古屋高速',url:'https://www.nagoya-expressway.or.jp/',ic:{0:'名古屋',1:'東海JCT'},one:''},
+ NW:{g:'NE',n:'名古屋高速',jp:'名古屋高速',url:'https://www.nagoya-expressway.or.jp/',ic:{0:'名古屋',1:'名古屋西JCT'},one:''}
 };
+function hk(r){return HW[r]&&HW[r].g||r}
+function icn(r,i){var n=HW[r].ic[i]||'';return /JCT$|^名古屋$/.test(n)?n:n+'IC'}
 var mark={};try{mark=JSON.parse(localStorage.getItem('road-hw')||'{}')}catch(e){mark={}}
 // 連結裡帶來的高速結果：h=分鐘數_E41.3.8_E67_E1A（數字是封路兩頭，沒寫就是沒封路）。比手機裡的新才採用
 function hwLink(){
  var m=location.hash.match(/[#&]h=(\d+)((?:_[A-Z0-9]+(?:\.\d+\.\d+)*)+)/);if(!m)return false;
  var t=m[1]*60000,ok=false;if(t>Date.now()+600000)return false;
- m[2].slice(1).split('_').forEach(function(x){
-  var p=x.split('.'),r=p[0],c=[];if(!HW[r]||mark[r]&&mark[r].t>=t)return;
+ m[2].replace(/_E1A((?:\.\d+)*)\.(\d)\.3/,function(z,a,b){return '_E1A'+a+(+b<2?'.'+b+'.2':'')+'_E23.2.3'}).slice(1).split('_').forEach(function(x){
+  var p=x.split('.'),r=p[0],c=[];if(r==='NE'){if(!(mark.NE&&mark.NE.t>=t)){mark.NE={t:t,c:p.length>1?[[0,1]]:[]};ok=true}return}if(!HW[r]||mark[r]&&mark[r].t>=t)return;
   for(var i=1;i+1<p.length;i+=2){var a=+p[i],b=+p[i+1];if(!HW[r].ic[a]||!HW[r].ic[b]||a>=b)return;c.push([a,b])}
   mark[r]={t:t,c:c};ok=true;
  });
@@ -151,15 +168,15 @@ function hwLink(){
 }
 hwLink();
 // 自動讀到的官方公告（40 分鐘內），加上手動或連結帶來的結果（2 小時內）
-function hwAuto(r){var h=last&&last.hw;return h&&h[r]&&Date.now()-h.t<2400000?h[r]:null}
+function hwAuto(r){var h=last&&last.hw;r=hk(r);return h&&h[r]&&Date.now()-h.t<2400000?h[r]:null}
 function hwState(r){
- var m=mark[r],a=hwAuto(r);if(m&&Date.now()-m.t>=7200000)m=null;
+ var m=mark[hk(r)],a=hwAuto(r);if(m&&Date.now()-m.t>=7200000)m=null;
  // 公告之後才確認的結果優先；之後又有新公告就用新的
  var n=a&&a.n&&a.n.match(/^(\d\d)\/(\d\d) (\d\d:\d\d)$/),nt=n?Date.parse('2027-'+n[1]+'-'+n[2]+'T'+n[3]+':00+09:00'):0;
  if(m&&(!a||a.s==='ask'||m.t>=nt))return m;
  return a&&a.s!=='ask'?{t:last.hw.t,c:a.c,auto:1,n:a.n}:m;
 }
-function hwClosed(){return [].concat.apply([],Object.keys(HW).map(function(r){var m=hwState(r);return m?m.c.map(function(x){return {road:r,a:x[0],b:x[1],hw:1,section:HW[r].ic[x[0]]+'IC～'+HW[r].ic[x[1]]+'IC',detail:{kind:'通行止'}}}):[]}))}
+function hwClosed(){return [].concat.apply([],Object.keys(HW).map(function(r){var m=hwState(r);return m?(HW[r].g&&m.c.length?[[whole(r).a,whole(r).b]]:m.c).map(function(x){return {road:r,a:x[0],b:x[1],hw:1,section:icn(r,x[0])+'～'+icn(r,x[1]),detail:{kind:'通行止'}}}):[]}))}
 function whole(r){var n=ROADS[r];return {road:r,a:n[0][0],b:n[n.length-1][0]}}
 function hwUnknown(){return Object.keys(HW).filter(function(r){return !hwState(r)}).map(whole)}
 // 座標來自國土地理院；at：接到哪條路；from：從哪裡出發（沒寫就是名古屋）
@@ -276,21 +293,21 @@ function shields(g,way){
  Object.keys(ROADS).map(function(r){
   var P=ROADS[r].map(function(n){return [X(n[2])+(n[3]||0),Y(n[1])]}),c=[],run=0;
   for(var j=1;j<P.length;j++){var a=P[j-1],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/4));
-   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<380&&y>14&&y<H-13)c.push([x,y,run+L*t/m])}run+=L}
+   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<380&&y>14&&y<H-13)c.push([x,y,run+L*t/m,ROADS[r][j-1][0]+(ROADS[r][j][0]-ROADS[r][j-1][0])*t/m])}run+=L}
   return [r,c];
  }).filter(function(q){return q[1].length}).sort(function(a,b){return a[1].length-b[1].length}).forEach(function(q){
-  var name=q[0]==='shin'?'475':q[0],w=name.length*9+12,put=[],c=q[1],mid=(c[0][2]+c[c.length-1][2])/2;
+  var name=q[0]==='shin'?'475':HW[q[0]]&&HW[q[0]].g?'名高速':q[0],w=HW[q[0]]&&HW[q[0]].g?52:name.length*9+12,put=[],c=q[1],mid=(c[0][2]+c[c.length-1][2])/2;
   for(var n=0;n<12;n++){
    var best=null;
    c.forEach(function(p){
     if(put.some(function(z){return Math.abs(z[2]-p[2])<105}))return;
     var b=[p[0]-w/2-2,p[1]-12,p[0]+w/2+2,p[1]+12],v=0;
     seats.forEach(function(z){v+=Math.max(0,Math.min(b[2],z[2])-Math.max(b[0],z[0]))*Math.max(0,Math.min(b[3],z[3])-Math.max(b[1],z[1]))});
-    if(n&&v>240)return;if(name==='475'&&v>200)return;
+    if(n&&v>240)return;if((name==='475'||/^(E1|E23|N.)$/.test(q[0]))&&v>200)return;
     v+=Math.abs(p[2]-mid)*.02;if(!best||v<best[0])best=[v,p,b];
    });
    if(!best)break;put.push(best[1]);seats.push(best[2]);
-   var p=best[1],o=S('g',way&&!way.some(function(z){return z[0]===q[0]})?{'class':'dim'}:{},g);
+   var p=best[1],o=S('g',way&&!way.some(function(z){return z[0]===q[0]&&p[3]>=z[1]-.05&&p[3]<=z[2]+.05})?{'class':HW[q[0]]&&open===null?'':'faint'}:{},g);
    S('rect',{x:p[0]-w/2,y:p[1]-10.5,width:w,height:21,rx:6,fill:HW[q[0]]?'#0a7a3c':'#0b2350',stroke:'#fff','stroke-width':1.5},o);S('text',{x:p[0],y:p[1]+5,'class':'sh'},o,name);
   }
  });
@@ -328,7 +345,7 @@ function route(from,to,bad){
  add(from[0],from[1]);add(to[0],to[1]);JOIN.forEach(function(j){add(j[0],j[1]);add(j[2],j[3])});
  function link(a,b,w,q){(E[a]=E[a]||[]).push([b,w,q]);(E[b]=E[b]||[]).push([a,w,q])}
  Object.keys(P).forEach(function(r){var v=Object.keys(P[r]).map(Number).sort(function(a,b){return a-b});
-  for(var j=1;j<v.length;j++){var q=[r,v[j-1],v[j]];if(!bad.some(function(c){return blocks(c,q)}))link(r+'|'+v[j-1],r+'|'+v[j],km(pt(r,v[j-1]),pt(r,v[j]))*(HW[r]?.5:r==='472'||r==='256'?1.6:r==='156'&&v[j-1]>=7.7&&v[j]<=9?1.5:1),q)}});
+  for(var j=1;j<v.length;j++){var q=[r,v[j-1],v[j]];if(!bad.some(function(c){return blocks(c,q)}))link(r+'|'+v[j-1],r+'|'+v[j],km(pt(r,v[j-1]),pt(r,v[j]))*(HW[r]?.4:r==='472'||r==='256'?1.6:r==='156'&&v[j-1]>=7.7&&v[j]<=9?1.5:1),q)}});
  JOIN.forEach(function(j){link(j[0]+'|'+j[1],j[2]+'|'+j[3],km(pt(j[0],j[1]),pt(j[2],j[3])),null)});
  var s=from[0]+'|'+from[1],g=to[0]+'|'+to[1],D={},B={},done={};D[s]=0;
  for(;;){
@@ -337,7 +354,7 @@ function route(from,to,bad){
   (E[u]||[]).forEach(function(e){if(D[e[0]]===undefined||D[u]+e[1]<D[e[0]]){D[e[0]]=D[u]+e[1];B[e[0]]=[u,e[2]]}});
  }
  var q=[];for(var c=g;c!==s;c=B[c][0])if(B[c][1])q.unshift(B[c][1].concat(+c.split('|')[1]));
- return {q:q,km:D[g]};
+ return {q:q,km:q.reduce(function(s,x){return s+ROADS[x[0]].filter(function(n){return n[0]>x[1]&&n[0]<x[2]}).map(function(n){return n.slice(1)}).concat([pt(x[0],x[2])]).reduce(function(o,p){return [o[0]+km(o[1],p),p]},[0,pt(x[0],x[1])])[0]},0)};
 }
 // 把路線合併成一條一條：r 路名、a 從哪裡、b 到哪裡
 function steps(q){
@@ -435,10 +452,8 @@ function org(s){return s.fromName||(s.from?'高山':'名古屋')}
 function jroad(r){return HW[r]?HW[r].jp:r==='shin'?'県道475号':'国道'+r+'号'}
 function jsteps(s,w){
  var S=steps(w),at=JP[org(s)]||org(s),to=place1(s.n);at=place1(at);
- function ic(r,i){return HW[r].ic[i]+'IC'}
  return S.map(function(x,i){
-  var n=S[i+1],e=!n?to:HW[n.r]?ic(n.r,n.a):HW[x.r]?ic(x.r,x.b):town(x.r,n.r,s),p=S[i-1],r=jroad(x.r);
-  if(x.r==='22'&&(n&&HW[n.r]||p&&HW[p.r]))r='名古屋高速 または 国道22号';
+  var n=S[i+1],e=!n?to:HW[n.r]?icn(n.r,n.a):HW[x.r]?icn(x.r,x.b):town(x.r,n.r,s),p=S[i-1],r=jroad(x.r);
   var t=r+(e?'（'+at+' → '+e+'）':'');at=e||at;return t;
  });
 }
@@ -467,7 +482,7 @@ function card(s,d){
  if(j.k==='ask')L.push('大型車禁行：'+list.join('、'),'小車能不能走，要再確認');
  else if(list.length)L.push((mode==='bus'?'不能走：':'封路：')+list.join('、'));
  if(j.go)L.push('從'+org(s)+'改走：'+j.go.name);
- else if(j.k==='hw')L.push('一般道路走不到，要走高速','先按上面的「確認高速公路」');
+ else if(j.k==='hw')L.push('一般道路走不到，要走高速','先按上面黃色的高速按鈕');
  else if(j.k==='go')L.push('從'+org(s)+'走 '+names(j.way));
  if(j.wait&&j.k!=='hw')L.push('這是一般道路。高速沒封的話可以走高速');
  if(j.go&&mode==='bus')L.push('遊覽車能不能走，先問司機');
@@ -484,19 +499,27 @@ function paint(){
  var d=last;if(!d)return;seats=null;var g=$('map');g.replaceChildren();g.setAttribute('class',d.ok||mode==='rail'?'':'nodata');
  if(mode==='rail'){drawRail(d,g);stamp(d);return}
  var sel=open!==null&&shown[open]?jd(open):null,way=sel&&sel.way;
- Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'case'},g)});
- var base=S('g',way?{'class':'dim'}:{},g);
- Object.keys(ROADS).forEach(function(r){var p={d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':HW[r]?'hwy'+(hwState(r)?'':' q'):'road'};if(HW[r])p['data-h']=r;S('path',p,base)});
+ // 今天會走的路；其他一般道路畫成淡灰色
+ var use=sel?sel.way||[]:[].concat.apply([],shown.map(function(s,i){var j=jd(i);return j.way||[]}));
+ function busy(r){return use.some(function(q){return q[0]===r})}
+ var base=S('g',sel?{'class':'dim'}:{},g);
+ Object.keys(ROADS).forEach(function(r){if(!HW[r])S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'quiet'},base)});
+ use.forEach(function(q){if(!HW[q[0]])S('path',{d:part(q[0],q[1],q[2]),'class':'road'},base)});
+ Object.keys(HW).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'case'},g)});
+ var topb=S('g',sel?{'class':'dim'}:{},g);
+ Object.keys(HW).forEach(function(r){var p={d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':HW[r]?'hwy'+(hwState(r)?'':' q'):'road'};if(HW[r])p['data-h']=r;S('path',p,topb)});
  if(onDay()&&!sel)way=[].concat.apply([],shown.filter(function(s,i){return s.step&&jd(i).k!=='no'}).map(function(s){return jd(shown.indexOf(s)).way}));
  // 選了景點：只強調要走的路；選了日期：強調整天的路
  if(way){way.forEach(function(q){S('path',{d:part(q[0],q[1],q[2]),'class':'waycase'},g)});way.forEach(function(q){S('path',{d:part(q[0],q[1],q[2]),'class':'way'},g)})}
  d.closed.forEach(function(c,i){
   var s=span(c),n=ROADS[c.road];
   if(s[1]<=n[0][0]||s[0]>=n[n.length-1][0])return;
-  S('path',{d:part(c.road,s[0],s[1]),'class':soft(c)?'ask':'shut','data-i':i},g);
+  // 擋到今天行程的才用紅色
+  var hot=use.some(function(q){return blocks(c,q)})||shown.some(function(x,k){var o=jd(k).on;return o&&(!sel||k===open)&&o.indexOf(c)>=0});
+  S('path',{d:part(c.road,s[0],s[1]),'class':!hot?'quietx':soft(c)?'ask':'shut','data-i':i},g);
  });
  hwClosed().forEach(function(c){S('path',{d:part(c.road,c.a,c.b),'class':'shut','data-h':c.road},g)});
- shields(g,way);
+ shields(g,way||use);
  shown.forEach(function(s,i){
   var x=X(s.p[1]),y=Y(s.p[0]),j=jd(i),o;if(x<-150||x>550||y<-40||y>805)return;o=S('g',{'data-s':i},g);
   if(sel&&i!==open&&!s.base)o.setAttribute('class','dim');
@@ -536,7 +559,7 @@ function dayInfo(){
  var bad=0,T=TRIP[day];b.append(md(day)+' '+T.map(tiny).join('→'));b.appendChild(document.createElement('br'));
  function pill(t,c){var p=document.createElement('b');p.textContent=t;p.style.background=c;b.appendChild(p)}
  shown.forEach(function(s,i){if(!s.step)return;var j=jd(i);if(j.k!=='go'){bad++;pill((j.k!=='no'&&/東急/.test(s.n)?tiny(org(s))+'→':'')+tiny(s.n)+' '+j.t,j.col)}});
- if(!bad)pill(shown.some(function(s,i){return s.step&&jd(i).wait})?'一般道路沒封路':'沒有封路通報',GO);
+ if(!bad)pill(shown.some(function(s,i){return s.step&&jd(i).wait})?'一般道路沒封路':shown.some(function(s,i){return s.step&&jd(i).way.some(function(q){return HW[q[0]]})})?'高速沒封路，可以走':'沒封路',GO);
  // 中間的點去不了時，看能不能直接到當天的終點
  else{var a=find1(T[0]),z=find1(T[T.length-1]);
   if(a!==z&&T.length>2&&last.ok&&judge({at:z.at||HOME,from:a.at||HOME},last).k==='go')pill('直達'+short(z.n)+' 可以走',GO)}
@@ -557,20 +580,19 @@ function dayDriver(){
 // 高速公路狀態列
 function hwBar(){
  var b=$('hwbar');b.replaceChildren();if(mode==='rail'||!last)return;
- (day<0?['E41','E67','E1A']:day<3?['E41','E67']:['E1A']).forEach(function(r){
+ (day<0?['NN','E1','E41','E67','E1A','E23']:day===1?['E41','E67']:day<3?['NN','E1','E41','E67']:day===3?['NN','E1A','E23']:['NN','E1A']).forEach(function(r){
   var m=hwState(r),k=document.createElement('button'),s=document.createElement('span');k.type='button';
   k.className=!m?'un':m.c.length?'sh':'';
-  k.textContent=!m?'確認高速公路：'+HW[r].n:HW[r].n+(m.c.length?' 封路':' 沒封路');
-  var who=r==='E67'?'高山國道事務所 ':'NEXCO 公告 ',a=hwAuto(r);if(!m&&a&&a.n)k.textContent=HW[r].n+' 有封路公告';
-  if(m&&m.auto&&!m.c.length&&r!=='E67')k.textContent=HW[r].n+' 沒有封路公告';
-  s.textContent=m&&m.auto?(m.c.length?m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，'+who+(m.n||''):r==='E67'?who+(m.n||''):ago(m.t)+'自動查，小事故封路可能沒列'):!m?'先看官方頁，再回來按結果':(m.c.length?m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，':'')+ago(m.t)+'確認，按一下重看';
+  k.textContent=!m?HW[r].n+' 要確認':HW[r].n+(m.c.length?' 封路':' 沒封路');
+  var who=r==='E67'?'高山國道 ':HW[r].g?'官方公告 ':'NEXCO 公告 ',a=hwAuto(r);if(!m&&a&&a.n)k.textContent=HW[r].n+' 有封路公告';
+  s.textContent=m&&m.auto?(m.c.length?(HW[r].g?'':m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，')+who+(m.n||''):r==='E67'?who+(m.n||''):'依官方公告'):!m?'按這裡看官方頁':(m.c.length?m.c.map(function(x){return HW[r].ic[x[0]]+'～'+HW[r].ic[x[1]]}).join('、')+'，':'')+ago(m.t)+'確認，按一下重看';
   k.appendChild(s);k.onclick=function(){hwOpen(r)};b.appendChild(k);
  });
 }
 function ago(t){var m=Math.floor((Date.now()-t)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':'1 小時多前'}
 var hwR=null,pickA=null,sel=[];
-function hwOpen(r){hwR=r;pickA=null;sel=[];open=null;$('box').style.display='none';$('hwt').textContent='高速公路：'+HW[r].n+(r==='E67'?'，只看 高山～飛騨清見 這段':'');$('hwa').href=HW[r].url;$('hwa').textContent='打開 '+(r==='E1A'?'長島、鈴鹿方面':HW[r].n)+' 現況';$('ics').style.display='none';$('hws').style.display='block';$('hws').scrollTop=0}
-function hwSave(c){mark[hwR]={t:Date.now(),c:c};try{localStorage.setItem('road-hw',JSON.stringify(mark))}catch(e){}$('hws').style.display='none';if(last){draw(last);focus()}scrollTo(0,0)}
+function hwOpen(r){hwR=r;pickA=null;sel=[];open=null;$('box').style.display='none';$('hwt').textContent='高速公路：'+HW[r].n+(HW[r].one||'');$('hwa').href=HW[r].url;$('hwa').textContent='打開 '+(r==='E1A'?'伊勢湾岸道（三重縣）':HW[r].n)+' 現況';$('ics').style.display='none';$('hws').style.display='block';$('hws').scrollTop=0}
+function hwSave(c){mark[hk(hwR)]={t:Date.now(),c:c};try{localStorage.setItem('road-hw',JSON.stringify(mark))}catch(e){}$('hws').style.display='none';if(last){draw(last);focus()}scrollTo(0,0)}
 function icList(){
  var l=$('icl'),ic=HW[hwR].ic,K=Object.keys(ic).map(Number).sort(function(a,b){return a-b});l.replaceChildren();
  function has(a,b){return sel.some(function(x){return x[0]<=a&&x[1]>=b})}
@@ -583,7 +605,7 @@ function icList(){
  $('icd').style.display=sel.length&&pickA===null?'block':'none';
 }
 $('hwok').onclick=function(){hwSave([])};
-$('hwno').onclick=function(){if(hwR==='E67')return hwSave([[0,1]]);pickA=null;sel=[];$('ics').style.display='block';icList();$('ics').scrollIntoView()};
+$('hwno').onclick=function(){if(HW[hwR].one!==undefined)return hwSave([[0,1]]);pickA=null;sel=[];$('ics').style.display='block';icList();$('ics').scrollIntoView()};
 $('icd').onclick=function(){hwSave(sel)};
 $('hwx').onclick=function(){$('hws').style.display='none'};
 var hwSig='';
