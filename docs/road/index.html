@@ -26,15 +26,20 @@ svg text{font-weight:800;fill:#0b2350;paint-order:stroke;stroke:#e9f1ff;stroke-w
 @media (prefers-reduced-motion:reduce){.shut{animation:none}}
 .bad2{fill:#e0102c!important}
 .bad{font-size:19px;fill:#e0102c!important}
-svg .sh{fill:#fff;stroke:none;font-size:13px;text-anchor:middle}
+svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 .waycase{fill:none;stroke:#ffd21f;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
 .dim{opacity:.3}
 .nodata .road{stroke:#8b97ad}
 [data-i]{cursor:pointer}
 #key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:8px 10px;font-size:17px}
 #key i{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-4px;margin-right:5px;border:3px solid #fff}
-#hw{display:block;max-width:532px;margin:6px 14px 10px;padding:13px;border-radius:14px;background:#0b3d91;color:#fff;text-align:center;text-decoration:none;font-size:22px}
-@media(min-width:560px){#hw{margin:6px auto 10px}}
+#hw{max-width:532px;margin:6px auto 10px;padding:0 14px}
+#hw a{display:block;margin-bottom:10px;padding:13px;border-radius:14px;background:#0b3d91;color:#fff;text-align:center;text-decoration:none;font-size:21px}
+#hw p{margin:0;text-align:center;font-size:18px}#hw p b{color:#e0102c}
+#wrap{position:relative;max-width:560px;margin:0 auto;overflow:hidden}
+#zoom{position:absolute;right:8px;top:54%;display:flex;flex-direction:column;gap:8px}
+#zoom button{width:54px;min-height:54px;padding:0;font-size:32px;line-height:1;box-shadow:0 2px 6px #0b235055}
+#zoom #fit{font-size:18px;background:#0b3d91;color:#fff;display:none}
 small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
 #add{display:block;width:calc(100% - 28px);max-width:532px;margin:4px auto 8px}
 #sheet{display:none;position:fixed;inset:0;z-index:5;background:#e9f1ff;overflow:auto;padding:16px 16px 40px}
@@ -48,7 +53,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #hits{margin-top:10px;font-size:19px}
 #done{display:block;width:100%;margin-top:18px}
 .way{fill:none;stroke:#0b3d91;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
-#box{position:fixed;left:10px;right:10px;bottom:10px;max-width:540px;max-height:70vh;overflow:auto;margin:auto;background:#fff;border:3px solid #0b3d91;border-radius:18px;padding:14px 16px;font-size:21px;display:none}
+#box{position:fixed;left:10px;right:10px;bottom:10px;max-width:540px;max-height:88vh;overflow:auto;margin:auto;background:#fff;border:3px solid #0b3d91;border-radius:18px;padding:14px 16px;font-size:21px;display:none}
 #box h3{margin:0 0 6px;font-size:25px;line-height:1.3}
 #box b{display:inline-block;margin-left:8px;padding:1px 14px;border-radius:20px;color:#fff;font-size:21px}
 #box p{margin:5px 0;line-height:1.4}
@@ -58,12 +63,12 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 <header><div id="time"><span id="t">讀取中</span><span id="ago"></span></div><button id="go" type="button">更新</button></header>
 <div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div>
 <div id="warn"></div>
-<svg id="map" viewBox="0 0 400 690" role="img" aria-label="岐阜道路地圖"></svg>
+<div id="wrap"><svg id="map" viewBox="0 0 400 690" role="img" aria-label="岐阜道路地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大">＋</button><button type="button" id="zout" aria-label="縮小">－</button><button type="button" id="fit">全圖</button></div></div>
 <button id="add" type="button">加景點</button>
 <div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button></div>
 <div id="key"></div>
 <div id="links"></div>
-<a id="hw" href="https://www.c-ihighway.jp/smp/">看高速公路有沒有封</a>
+<div id="hw"><a href="https://roadway.yahoo.co.jp/traffic/road/1045011/list">看高速公路：東海北陸道</a><a href="https://roadway.yahoo.co.jp/traffic/pref/24/list">看高速公路：長島、御在所方面</a><p>看到 <b>通行止め</b> 就是封路</p></div>
 <small>道路來源：國土交通省 道路情報提供システム。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small>
 <div id="box"></div>
 <script>
@@ -104,7 +109,6 @@ var PRE=[
  {n:'下呂溫泉',p:[35.8058,137.2442],at:['41',5],tip:'名古屋到高山的中間',rail:['搭 JR 特急飛驒到下呂',['jr']]},
  {n:'飛驒古川',p:[36.2383,137.1861],at:['41',12],tip:'高山北邊的老街',rail:['搭 JR 到飛驒古川',['jr']]}
 ];
-var SHIELD=[['22',35.27,136.835],['156',35.64,136.958],['41',35.62,137.172],['472',35.925,137.07],['256',35.752,137.06],['41',36.55,137.219],['359',36.67,137.075],['1',35.108,136.78],['158',36.14,137.1],['471',36.312,137.335],['158',36.172,137.345],['23',35.108,136.908],['477',34.978,136.57]];
 // 電車模式：官方即時頁
 var WEB={
  jr:['JR 高山線','https://traininfo.jr-central.co.jp/zairaisen/index.html?lang=zh-TW'],
@@ -128,8 +132,10 @@ try{var sm=localStorage.getItem('road-mode');if(/^(bus|car|rail)$/.test(sm||''))
 // 汽車：官方只寫「大型車禁行」的路段，不能確定小車能不能走，所以標成要確認
 function soft(c){return mode==='car'&&/大型/.test((c.detail||{}).kind||'')}
 var $=function(i){return document.getElementById(i)},last=null;
-function X(lon){return 18+(lon-136.4)*298}
-function Y(lat){return 24+(36.72-lat)*368}
+// 目前看的範圍：k 是放大倍數
+var V={k:1,x:0,y:0};
+function X(lon){return (18+(lon-136.4)*298)*V.k-V.x}
+function Y(lat){return (24+(36.72-lat)*368)*V.k-V.y}
 function S(t,a,p,x){var e=document.createElementNS('http://www.w3.org/2000/svg',t);for(var k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
 function pt(r,i){
  var n=ROADS[r];
@@ -163,31 +169,59 @@ function seat(){
  seats=[];
  SPOTS.forEach(function(s){var x=X(s.p[1]),y=Y(s.p[0]),w=wide(s.n,20);seats.push([x-19,y-19,x+19,y+19]);
   if(s.up)seats.push([x+14-w,y-40,x+14,y-20]);else if(s.left)seats.push([x-27-w,y-11,x-21,y+12]);
-  else if(s.end)seats.push([s.end-140,y+s.dy-18,s.end,y+s.dy+28]);else if(s.dy)seats.push([x+(s.lx||6),y+s.dy-18,x+(s.lx||6)+Math.max(w,wide(s.n2||'',20)),y+s.dy+(s.n2?28:5)]);else seats.push([x+23,y-11,x+29+w,y+12])});
- (mode==='rail'?TAG:SHIELD).forEach(function(s){var x=X(s[2]),y=Y(s[1]),w=wide(s[0],14)/2+5;seats.push([x-w,y-10,x+w,y+10])});
+  else if(s.end&&V.k<1.3)seats.push([s.end-140,y+s.dy-18,s.end,y+s.dy+28]);else if(s.dy&&!s.end)seats.push([x+(s.lx||6),y+s.dy-18,x+(s.lx||6)+Math.max(w,wide(s.n2||'',20)),y+s.dy+(s.n2?28:5)]);else seats.push([x+23,y-11,x+29+Math.max(w,wide(s.n2||'',20)),y+(s.n2?35:12)])});
+ if(mode==='rail')TAG.forEach(function(s){var x=X(s[2]),y=Y(s[1]),w=wide(s[0],14)/2+5;seats.push([x-w,y-10,x+w,y+10])});
  shown.forEach(function(s){if(s.extra||s.far){var x=X(s.p[1]),y=Y(s.p[0]);seats.push([x-14,y-14,x+14,y+14])}});
+ shown.forEach(function(s){if(s.extra||s.far)s.lab=find(s,X(s.p[1]),Y(s.p[0]))});
 }
-function place(s,x,y,o,cls){
- if(!seats)seat();
+function find(s,x,y){
  var w=wide(s.n,17),best=null;
  [[x+20,y+6],[x-20-w,y+6],[x-w/2,y+32],[x-w/2,y-20],[x-6,y+32],[x-w+6,y+32],[x-6,y-20],[x-w+6,y-20]].forEach(function(c,k){
-  c[0]=Math.max(4,Math.min(396-w,c[0]));
+  if(V.k<1.3)c[0]=Math.max(4,Math.min(396-w,c[0]));
   var b=[c[0],c[1]-15,c[0]+w,c[1]+4],v=k*3+(b[1]<2||b[3]>688?4000:0);
   seats.forEach(function(q){v+=Math.max(0,Math.min(b[2],q[2])-Math.max(b[0],q[0]))*Math.max(0,Math.min(b[3],q[3])-Math.max(b[1],q[1]))});
   if(!best||v<best[0])best=[v,c,b];
  });
- seats.push(best[2]);
- var t={x:best[1][0],y:best[1][1],'font-size':17};if(cls)t['class']='bad2';S('text',t,o,s.n);
+ seats.push(best[2]);return best[1];
+}
+function place(s,x,y,o,cls){
+ if(!seats)seat();
+ var t={x:s.lab[0],y:s.lab[1],'font-size':17};if(cls)t['class']='bad2';S('text',t,o,s.n);
 }
 function label(s,x,y,o,cls,go){
  if(s.extra||s.far)return place(s,x,y,o,cls);
  var t={'font-size':20};
  if(s.up){t.x=x+14;t.y=y-22;t['text-anchor']='end'}
  else if(s.left){t.x=x-21;t.y=y+7;t['text-anchor']='end'}
- else if(s.dy){t.x=s.end||x+(s.lx||6);t.y=y+s.dy;t['text-anchor']=s.end?'end':'start'}
+ else if(s.dy&&(!s.end||V.k<1.3)){t.x=s.end||x+(s.lx||6);t.y=y+s.dy;t['text-anchor']=s.end?'end':'start'}
  else{t.x=x+(go?29:23);t.y=y+7}
  if(cls)t['class']=cls;
  S('text',t,o,s.n);if(s.n2){t.y+=23;S('text',t,o,s.n2)}
+}
+// 每條路都標號碼：短的路先排，避開景點和字；放大後會標更多個
+function shields(g,way){
+ if(!seats)seat();
+ Object.keys(ROADS).map(function(r){
+  var P=ROADS[r].map(function(n){return [X(n[2]),Y(n[1])]}),c=[],run=0;
+  for(var j=1;j<P.length;j++){var a=P[j-1],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/4));
+   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<380&&y>14&&y<676)c.push([x,y,run+L*t/m])}run+=L}
+  return [r,c];
+ }).filter(function(q){return q[1].length}).sort(function(a,b){return a[1].length-b[1].length}).forEach(function(q){
+  var name=q[0]==='shin'?'475':q[0],w=name.length*9+12,put=[],c=q[1],mid=(c[0][2]+c[c.length-1][2])/2;
+  for(var n=0;n<12;n++){
+   var best=null;
+   c.forEach(function(p){
+    if(put.some(function(z){return Math.abs(z[2]-p[2])<105}))return;
+    var b=[p[0]-w/2-2,p[1]-12,p[0]+w/2+2,p[1]+12],v=0;
+    seats.forEach(function(z){v+=Math.max(0,Math.min(b[2],z[2])-Math.max(b[0],z[0]))*Math.max(0,Math.min(b[3],z[3])-Math.max(b[1],z[1]))});
+    if(n&&v>240)return;if(name==='475'&&v>200)return;
+    v+=Math.abs(p[2]-mid)*.02;if(!best||v<best[0])best=[v,p,b];
+   });
+   if(!best)break;put.push(best[1]);seats.push(best[2]);
+   var p=best[1],o=S('g',way&&!way.some(function(z){return z[0]===q[0]})?{'class':'dim'}:{},g);
+   S('rect',{x:p[0]-w/2,y:p[1]-10.5,width:w,height:21,rx:6,fill:'#0b2350',stroke:'#fff','stroke-width':1.5},o);S('text',{x:p[0],y:p[1]+5,'class':'sh'},o,name);
+  }
+ });
 }
 function drawRail(d,g){
  var k=d.kintetsu,bad=k==='stop'||k==='delay';
@@ -284,6 +318,22 @@ function judge(s,d){
  return {k:'go',t:'沒封路',col:GO,mark:'v',on:on,way:s.need};
 }
 function why(c){var w=(c.detail||{}).cause||'';return /雪/.test(w)?'下雪':/損壊|崩/.test(w)?'道路崩塌':/工事/.test(w)?'施工':''}
+// 給司機看的日文路線
+var TOWN={'156|472':'郡上八幡','156|256':'郡上八幡','156|158':'荘川（牧戸）','156|359':'砺波','359|41':'富山','158|41':'高山','41|471':'神岡','256|41':'下呂','158|471':'平湯','471|shin':'栃尾','158|472':'清見（三日町）','1|477':'四日市','156|22':'岐阜（岐南）','1|41':'名古屋','22|41':'名古屋','23|41':'名古屋'};
+var JP={'庄川峽遊船':'庄川峡 遊覧船乗り場','合掌村':'白川郷','新穗高':'新穂高ロープウェイ','高山東急飯店':'高山駅 周辺','牧歌之里':'牧歌の里','樂高樂園':'レゴランド・ジャパン','長島樂園':'ナガシマスパーランド','位山玩雪':'モンデウスパーク スキー場','朴之木平':'ほおのき平スキー場','御在所':'御在所ロープウエイ','下呂溫泉':'下呂温泉','飛驒古川':'飛騨古川'};
+function jroad(r){return r==='shin'?'県道475号':'国道'+r+'号'}
+function driver(s,j){
+ var legs=[],to=JP[s.n]||s.n,at=s.from?'高山':'名古屋',T=['行き先：'+to,'出発：'+at,''];
+ j.way.forEach(function(q){if(legs[legs.length-1]!==q[0])legs.push(q[0])});
+ legs.forEach(function(r,i){var n=legs[i+1],e=n?TOWN[[r,n].sort().join('|')]||'':to;T.push((i+1)+'. '+jroad(r)+(e?'（'+at+' → '+e+'）':''));at=e||at});
+ if(j.on.length){T.push('','規制中：');j.on.forEach(function(c){var x=c.detail||{};T.push('・'+jroad(c.road)+' '+c.section+' '+(x.kind||'通行止')+(x.cause?'（'+x.cause+'）':''))})}
+ T.push('',(mode==='bus'?'大型バスです。':'')+'この道で行けますか？','（一般道のルートです。'+(last.time||'').slice(5).replace('-','/').replace('T',' ')+' 時点）');
+ T=T.join('\n');
+ var b=$('box'),p=document.createElement('div'),k=document.createElement('button');b.replaceChildren(p,k);
+ p.lang='ja';p.style.cssText='white-space:pre-line;font-size:20px;line-height:1.45';p.textContent=T;
+ k.type='button';k.textContent='複製';k.onclick=function(e){e.stopPropagation();navigator.clipboard.writeText(T).then(function(){k.textContent='已複製'},function(){k.textContent='請長按文字複製'})};
+ b.scrollTop=0;
+}
 function card(s,d){
  var j=judge(s,d),L=[],seen={};
  if(j.k==='base')return say(s.n,'出發點','#0b2350');
@@ -298,11 +348,15 @@ function card(s,d){
  if(s.extra&&s.gap>1.5&&j.k!=='no')L.push('最後約 '+Math.round(s.gap)+' 公里小路沒有監看');
  var more=j.on.map(zh);if(s.hw)more.push('這裡只看一般道路，高速公路要另外看');
  say(s.n+(s.n2?'、'+s.n2:''),j.t,j.col,L,more.join('\n'));
+ if(j.k==='go'||j.k==='turn'||j.k==='ask'){var k=document.createElement('button');k.type='button';k.textContent='給司機看';k.style.cssText='background:#0b3d91;color:#fff;margin-right:10px';k.onclick=function(e){e.stopPropagation();driver(s,j)};$('box').insertBefore(k,$('box').querySelector('button'))}
 }
-function draw(d){
- last=d;shown=all();seats=null;var g=$('map');g.replaceChildren();g.setAttribute('class',d.ok||mode==='rail'?'':'nodata');
+var JC=[];
+function jd(i){return JC[i]||(JC[i]=judge(shown[i],last))}
+function draw(d){last=d;shown=all();JC=[];paint()}
+function paint(){
+ var d=last;if(!d)return;seats=null;var g=$('map');g.replaceChildren();g.setAttribute('class',d.ok||mode==='rail'?'':'nodata');
  if(mode==='rail'){drawRail(d,g);stamp(d);return}
- var sel=open!==null&&shown[open]?judge(shown[open],d):null,way=sel&&sel.way;
+ var sel=open!==null&&shown[open]?jd(open):null,way=sel&&sel.way;
  Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'case'},g)});
  var base=S('g',way?{'class':'dim'}:{},g);
  Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'road'},base)});
@@ -313,12 +367,9 @@ function draw(d){
   if(s[1]<=n[0][0]||s[0]>=n[n.length-1][0])return;
   S('path',{d:part(c.road,s[0],s[1]),'class':soft(c)?'ask':'shut','data-i':i},g);
  });
- SHIELD.forEach(function(s){
-  if(way?!way.some(function(q){return q[0]===s[0]}):!/^(156|41|158|22)$/.test(s[0]))return;
-  var x=X(s[2]),y=Y(s[1]),w=s[0].length*9+10;S('rect',{x:x-w/2,y:y-10,width:w,height:20,rx:6,fill:'#0b2350'},g);S('text',{x:x,y:y+4.6,'class':'sh'},g,s[0]);
- });
+ shields(g,way);
  shown.forEach(function(s,i){
-  var x=X(s.p[1]),y=Y(s.p[0]),j=judge(s,d),o=S('g',{'data-s':i},g);
+  var x=X(s.p[1]),y=Y(s.p[0]),j=jd(i),o;if(x<-150||x>550||y<-40||y>740)return;o=S('g',{'data-s':i},g);
   if(sel&&i!==open&&!s.base)o.setAttribute('class','dim');
   S('circle',{cx:x,cy:y,r:s.extra||s.far?13:15,fill:j.col,stroke:'#fff','stroke-width':4},o);
   var line={fill:'none',stroke:'#fff','stroke-width':4.5,'stroke-linecap':'round','stroke-linejoin':'round'};
@@ -343,6 +394,7 @@ function tick(){
 }
 function warn(t){$('warn').textContent=t;$('warn').style.display=t?'block':'none'}
 $('map').addEventListener('click',function(e){
+ if(Date.now()-moved<350)return;
  var r=e.target.closest('[data-i]'),s=e.target.closest('[data-s]');$('box').style.display='none';
  if(!last)return;e.stopPropagation();
  if(open!==null||s){open=s&&mode!=='rail'?+s.getAttribute('data-s'):null;if(r)r={getAttribute:r.getAttribute.bind(r)};var id=s?+s.getAttribute('data-s'):null;draw(last);s=id===null?null:shown[id]}
@@ -354,6 +406,48 @@ $('map').addEventListener('click',function(e){
  if(s.n==='長島樂園')L.push(k==='ok'?'近鐵：沒有 15 分鐘以上的誤點':k==='delay'?'近鐵：有誤點或停駛班次':k==='stop'?'近鐵：停駛':'近鐵：沒讀到資料','桑名到長島的巴士沒有監看');
  say(s.n,w||s.own?'':'電車不方便',NA,L,'',w&&w[1]);
 });
+// 放大、縮小、拖曳
+var moved=0,due=false;
+function view(k,x,y){
+ V.k=Math.max(1,Math.min(6,k));V.x=Math.max(0,Math.min(400*(V.k-1),x));V.y=Math.max(0,Math.min(690*(V.k-1),y));
+ $('fit').style.display=V.k>1.01?'block':'none';
+ if(!due){due=true;requestAnimationFrame(function(){due=false;paint()})}
+}
+function zoomAt(f,cx,cy){var k=Math.max(1,Math.min(6,V.k*f)),r=k/V.k;view(k,(V.x+cx)*r-cx,(V.y+cy)*r-cy)}
+function spot(t){var r=$('map').getBoundingClientRect(),u=400/r.width;return [(t.clientX-r.left)*u,(t.clientY-r.top)*u]}
+// 按鈕放大時，以目前畫面看得到的地圖中間為準；選了景點就以景點為準
+function center(){
+ if(open!==null&&shown[open]){var p=shown[open].p;return [Math.max(0,Math.min(400,X(p[1]))),Math.max(0,Math.min(690,Y(p[0])))]}
+ var r=$('map').getBoundingClientRect(),u=400/r.width;return [200,(Math.max(0,-r.top)+Math.min(r.height,innerHeight-r.top))/2*u];
+}
+$('zin').onclick=function(){var c=center();zoomAt(1.6,c[0],c[1])};
+$('zout').onclick=function(){var c=center();zoomAt(1/1.6,c[0],c[1])};
+$('fit').onclick=function(){view(1,0,0)};
+(function(){
+ var m=$('map'),g=null,NP={passive:false};
+ function two(e){var a=spot(e.touches[0]),b=spot(e.touches[1]);return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}
+ m.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){e.preventDefault();var t=two(e);g={t:2,d:t.d,k:V.k,w:[(V.x+t.c[0])/V.k,(V.y+t.c[1])/V.k]}}
+  else if(e.touches.length===1&&V.k>1.01)g={t:1,s:spot(e.touches[0]),x:V.x,y:V.y};
+  else g=null;
+ },NP);
+ m.addEventListener('touchmove',function(e){
+  if(!g)return;
+  if(g.t===2&&e.touches.length===2){e.preventDefault();var t=two(e),k=Math.max(1,Math.min(6,g.k*t.d/g.d));moved=Date.now();view(k,g.w[0]*k-t.c[0],g.w[1]*k-t.c[1])}
+  else if(g.t===1){
+   var p=spot(e.touches[0]),dx=p[0]-g.s[0],dy=p[1]-g.s[1];
+   // 拖到上下邊緣時，讓整頁可以繼續捲動
+   if(!g.go&&Math.abs(dy)>Math.abs(dx)&&((dy>0&&V.y<=0)||(dy<0&&V.y>=690*(V.k-1)-1))){g=null;return}
+   g.go=1;e.preventDefault();if(Math.hypot(dx,dy)>5)moved=Date.now();view(V.k,g.x-dx,g.y-dy);
+  }
+ },NP);
+ m.addEventListener('touchend',function(e){g=e.touches.length===1&&V.k>1.01?{t:1,s:spot(e.touches[0]),x:V.x,y:V.y}:null});
+ m.addEventListener('gesturestart',function(e){e.preventDefault()});
+ m.addEventListener('wheel',function(e){if(!e.ctrlKey&&V.k<1.01)return;e.preventDefault();var c=spot(e);zoomAt(Math.exp(-e.deltaY/300),c[0],c[1])},NP);
+ m.addEventListener('mousedown',function(e){if(V.k>1.01)g={t:3,s:spot(e),x:V.x,y:V.y}});
+ addEventListener('mousemove',function(e){if(!g||g.t!==3)return;var p=spot(e);if(Math.hypot(p[0]-g.s[0],p[1]-g.s[1])>4)moved=Date.now();view(V.k,g.x-p[0]+g.s[0],g.y-p[1]+g.s[1])});
+ addEventListener('mouseup',function(){if(g&&g.t===3)g=null});
+})();
 // 加景點
 function item(box,n,sub,on,fn){var b=document.createElement('button');b.type='button';b.className='it';b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+n;var t=document.createElement('span');t.textContent=sub;b.appendChild(t);b.onclick=fn;box.appendChild(b)}
 function menu(){
