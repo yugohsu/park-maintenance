@@ -19,17 +19,17 @@ button:disabled{opacity:.55}
 #warn{display:none;background:#ffd21f;padding:12px 14px;font-size:20px}
 svg{display:block;width:100%;max-width:560px;margin:0 auto}
 svg text{font-weight:800;fill:#0b2350;paint-order:stroke;stroke:#e9f1ff;stroke-width:5px;stroke-linejoin:round}
-.road{fill:none;stroke:#2f6fe0;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
-.alt{fill:none;stroke:#14935a;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.road{fill:none;stroke:#7fa6ea;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
 .case{fill:none;stroke:#fff;stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
-.hw{fill:none;stroke:#8b97ad;stroke-width:5;stroke-dasharray:3 9;stroke-linecap:round}
 .shut{fill:none;stroke:#e0102c;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;animation:f 1s ease-in-out infinite alternate}
 @keyframes f{to{stroke:#ff8a98}}
 @media (prefers-reduced-motion:reduce){.shut{animation:none}}
 .bad2{fill:#e0102c!important}
 .bad{font-size:19px;fill:#e0102c!important}
 svg .sh{fill:#fff;stroke:none;font-size:13px;text-anchor:middle}
-.nodata .road,.nodata .alt{stroke:#8b97ad}
+.waycase{fill:none;stroke:#ffd21f;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
+.dim{opacity:.3}
+.nodata .road{stroke:#8b97ad}
 [data-i]{cursor:pointer}
 #key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:8px 10px;font-size:17px}
 #key i{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-4px;margin-right:5px;border:3px solid #fff}
@@ -47,8 +47,13 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #find{display:flex;gap:8px}#q{flex:1;min-width:0;height:56px;border:3px solid #0b3d91;border-radius:14px;padding:0 12px;font:inherit;font-size:20px;color:#0b2350;background:#fff}
 #hits{margin-top:10px;font-size:19px}
 #done{display:block;width:100%;margin-top:18px}
-.way{fill:none;stroke:#ffd21f;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
-#box{position:fixed;left:10px;right:10px;bottom:10px;max-width:540px;margin:auto;background:#fff;border:3px solid #0b3d91;border-radius:18px;padding:14px 16px;font-size:20px;display:none;white-space:pre-line}
+.way{fill:none;stroke:#0b3d91;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+#box{position:fixed;left:10px;right:10px;bottom:10px;max-width:540px;max-height:70vh;overflow:auto;margin:auto;background:#fff;border:3px solid #0b3d91;border-radius:18px;padding:14px 16px;font-size:21px;display:none}
+#box h3{margin:0 0 6px;font-size:25px;line-height:1.3}
+#box b{display:inline-block;margin-left:8px;padding:1px 14px;border-radius:20px;color:#fff;font-size:21px}
+#box p{margin:5px 0;line-height:1.4}
+#box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
+#box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
 <header><div id="time"><span id="t">讀取中</span><span id="ago"></span></div><button id="go" type="button">更新</button></header>
 <div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div>
@@ -56,16 +61,17 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 <svg id="map" viewBox="0 0 400 690" role="img" aria-label="岐阜道路地圖"></svg>
 <button id="add" type="button">加景點</button>
 <div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button></div>
-<div id="key"><span><i style="background:#e0102c"></i>封路</span><span><i style="background:#ffd21f"></i>高速要確認</span><span><i style="background:#2f6fe0"></i>沒封路通報</span><span><i style="background:#e0102c;border-color:#14935a"></i>封路但有路繞</span><span><i style="background:#14935a;border-radius:4px;height:9px;width:28px;vertical-align:3px"></i>替代道路</span></div>
+<div id="key"></div>
 <div id="links"></div>
-<a id="hw" href="https://www.c-ihighway.jp/smp/">看高速公路（灰色虛線）</a>
+<a id="hw" href="https://www.c-ihighway.jp/smp/">看高速公路有沒有封</a>
 <small>道路來源：國土交通省 道路情報提供システム。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small>
 <div id="box"></div>
 <script>
 {
 // 各路沿線座標 [號碼, 緯度, 經度]，號碼和 Code.gs 的 PLACES 相同
 var ROADS={
- '156':[[0,35.545,136.91],[.3,35.594,136.949],[1,35.681,136.968],[1.5,35.729,136.955],[2,35.748,136.963],[2.5,35.768,136.94],[3,35.782,136.914],[3.6,35.848,136.88],[4,35.88,136.868],[4.4,35.931,136.832],[5,35.952,136.877],[5.4,35.998,136.895],[6,36.046,136.947],[6.2,36.081,136.946],[6.4,36.127,136.906],[6.7,36.202,136.898],[6.9,36.224,136.877],[7,36.258,136.906],[7.3,36.319,136.9],[7.5,36.375,136.869],[7.7,36.401,136.9],[8,36.42,136.935],[8.3,36.436,136.971],[8.6,36.498,136.991],[9,36.556,137.008],[9.3,36.581,136.966],[10,36.645,136.97]],
+ '156':[[-1,35.386,136.782],[-.8,35.42,136.79],[-.7,35.432,136.822],[-.5,35.47,136.857],[-.3,35.49,136.886],[0,35.545,136.91],[.3,35.594,136.949],[1,35.681,136.968],[1.5,35.729,136.955],[2,35.748,136.963],[2.5,35.768,136.94],[3,35.782,136.914],[3.6,35.848,136.88],[4,35.88,136.868],[4.4,35.931,136.832],[5,35.952,136.877],[5.4,35.998,136.895],[6,36.046,136.947],[6.2,36.081,136.946],[6.4,36.127,136.906],[6.7,36.202,136.898],[6.9,36.224,136.877],[7,36.258,136.906],[7.3,36.319,136.9],[7.5,36.375,136.869],[7.7,36.401,136.9],[8,36.42,136.935],[8.3,36.436,136.971],[8.6,36.498,136.991],[9,36.556,137.008],[9.3,36.581,136.966],[10,36.645,136.97]],
+ '22':[[0,35.17,136.91],[.1,35.187,136.882],[.2,35.215,136.86],[.4,35.262,136.841],[.5,35.303,136.822],[.8,35.35,136.795],[1,35.386,136.782]],
  '41':[[-1,35.17,136.91],[-.6,35.292,136.905],[-.3,35.38,136.945],[0,35.445,137.02],[1,35.49,137.07],[2,35.545,137.12],[3,35.58,137.19],[3.4,35.599,137.156],[3.7,35.641,137.188],[4,35.66,137.16],[4.5,35.733,137.209],[4.7,35.755,137.229],[5,35.8,137.24],[6,35.88,137.21],[6.5,35.924,137.204],[7,35.939,137.26],[7.6,36.026,137.296],[8,36.05,137.27],[9,36.09,137.25],[10,36.14,137.255],[11,36.209,137.219],[12,36.245,137.19],[12.3,36.269,137.241],[12.7,36.312,137.255],[13,36.33,137.3],[13.2,36.385,137.276],[13.4,36.406,137.298],[13.6,36.45,137.27],[13.8,36.476,137.234],[14,36.5,137.24],[14.4,36.579,137.207],[15,36.69,137.2]],
  '472':[[0,35.748,136.963],[.4,35.784,137.007],[.7,35.819,137.024],[1,35.84,137.022],[1.2,35.864,137.063],[1.5,35.903,137.06],[1.7,35.928,137.075],[2,35.97,137.084],[2.2,36.013,137.061],[2.4,36.037,137.076],[2.6,36.07,137.108],[2.8,36.097,137.115],[2.9,36.094,137.15],[3,36.128,137.185]],
  '256':[[0,35.748,136.963],[.3,35.735,136.988],[.6,35.752,137.04],[1,35.738,137.066],[1.3,35.754,137.104],[1.6,35.745,137.146],[2,35.733,137.209]],
@@ -77,19 +83,15 @@ var ROADS={
  '23':[[0,35.17,136.91],[.5,35.128,136.907],[1,35.085,136.9],[1.3,35.053,136.893],[1.6,35.052,136.845],[1.8,35.062,136.809],[2,35.06,136.785],[2.5,35.047,136.76],[3,35.034,136.733]],
  shin:[[0,36.245,137.51],[.3,36.248,137.539],[.6,36.264,137.56],[.8,36.274,137.572],[1,36.286,137.576]]
 };
-// 替代道路 [路, 起, 迄]，畫成綠線
-var ALT=[['41',-1,10],['41',13,15],['472',0,3],['256',0,2],['359',0,1],['156',9,10],['1',0,2]];
 // 路和路相接的地方
-var JOIN=[['156',2,'472',0],['156',2,'256',0],['156',6,'158',1],['156',10,'359',1],['359',0,'41',15],['41',10,'158',3],['41',13,'471',0],['41',4.5,'256',2],['471',3,'158',5],['471',2,'shin',0],['472',3,'158',2],['1',0,'41',-1],['23',0,'41',-1],['1',3,'477',0],['41',-1,'156',0]];
-var HWAY=[[35.2,136.84],[35.38,136.85],[35.545,136.865],[35.66,136.905],[35.75,136.905],[35.82,136.855],[35.88,136.825],[35.94,136.795],[35.98,136.85],[36.06,136.905],[36.1,137.01],[36.17,137.06],[36.19,137.0],[36.26,136.865],[36.37,136.83],[36.46,136.93],[36.56,136.95]];
-// need：要通過的路段；hw：還要走高速；lx,an：名字放哪邊
+var JOIN=[['156',2,'472',0],['156',2,'256',0],['156',6,'158',1],['156',10,'359',1],['359',0,'41',15],['41',10,'158',3],['41',13,'471',0],['41',4.5,'256',2],['471',3,'158',5],['471',2,'shin',0],['472',3,'158',2],['1',0,'41',-1],['23',0,'41',-1],['1',3,'477',0],['22',0,'41',-1],['22',1,'156',-1]];
 // 座標來自國土地理院；at：接到哪條路；from：從哪裡出發（沒寫就是名古屋）
 var SPOTS=[
- {n:'庄川峽遊船',p:[36.5567,137.0084],at:['156',9],from:['41',10],need:[['156',6,9],['158',1,3]],hw:1,left:1},
- {n:'合掌村',p:[36.2577,136.9063],at:['156',7],need:[['156',0,7]],hw:1,left:1},
+ {n:'庄川峽遊船',p:[36.5567,137.0084],at:['156',9],from:['41',10],need:[['158',1,3],['156',6,9]],hw:1,left:1},
+ {n:'合掌村',p:[36.2577,136.9063],at:['156',7],need:[['22',0,1],['156',-1,7]],hw:1,left:1},
  {n:'新穗高',p:[36.2859,137.5757],at:['shin',1],from:['41',10],need:[['41',10,13],['471',0,2],['shin',0,1]],up:1},
- {n:'高山東急飯店',n2:'飛驒之里・老街',p:[36.1395,137.2525],at:['41',10],need:[['41',0,10]],dy:38,end:396},
- {n:'牧歌之里',p:[35.9839,136.9223],at:['156',5.4],need:[['156',0,5.4]],hw:1,left:1},
+ {n:'高山東急飯店',n2:'飛驒之里・老街',p:[36.1395,137.2525],at:['41',10],need:[['41',-1,10]],dy:38,end:396},
+ {n:'牧歌之里',p:[35.9839,136.9223],at:['156',5.4],need:[['22',0,1],['156',-1,5.4]],hw:1,left:1},
  {n:'名古屋東急飯店',p:[35.1692,136.9138],base:1},
  {n:'樂高樂園',p:[35.0509,136.8413],at:['23',1.6],need:[['23',0,1.6]],hw:1},
  {n:'長島樂園',p:[35.0304,136.7269],at:['23',3],need:[['23',0,3]],hw:1,lx:-18,dy:36,alt:[['1 號',[['1',0,2]]]]}
@@ -102,7 +104,7 @@ var PRE=[
  {n:'下呂溫泉',p:[35.8058,137.2442],at:['41',5],tip:'名古屋到高山的中間',rail:['搭 JR 特急飛驒到下呂',['jr']]},
  {n:'飛驒古川',p:[36.2383,137.1861],at:['41',12],tip:'高山北邊的老街',rail:['搭 JR 到飛驒古川',['jr']]}
 ];
-var SHIELD=[['156',35.64,136.958],['41',35.62,137.172],['472',35.925,137.07],['256',35.752,137.06],['41',36.55,137.219],['359',36.67,137.075],['1',35.108,136.78],['158',36.14,137.1],['471',36.312,137.335],['158',36.172,137.345],['23',35.108,136.908],['477',34.978,136.57]];
+var SHIELD=[['22',35.27,136.835],['156',35.64,136.958],['41',35.62,137.172],['472',35.925,137.07],['256',35.752,137.06],['41',36.55,137.219],['359',36.67,137.075],['1',35.108,136.78],['158',36.14,137.1],['471',36.312,137.335],['158',36.172,137.345],['23',35.108,136.908],['477',34.978,136.57]];
 // 電車模式：官方即時頁
 var WEB={
  jr:['JR 高山線','https://traininfo.jr-central.co.jp/zairaisen/index.html?lang=zh-TW'],
@@ -150,7 +152,7 @@ function pick(m){
  $('box').style.display='none';$('hw').style.display=rail?'none':'';$('links').replaceChildren();
  if(rail)links($('links'),['jr','nb','ao','kt']);
  key(rail?[['停駛','background:#e0102c'],['正常','background:#2f6fe0'+LINE],['要點開看','background:#ffd21f'],['電車不方便','background:#8b97ad']]
-  :[['封路','background:#e0102c']].concat(m==='car'?[['大型車禁行，小車要確認','background:#f2a900'+LINE]]:[],[['要確認','background:#ffd21f'],['沒封路通報','background:#2f6fe0'],['封路但有路繞','background:#e0102c;border-color:#14935a'],['替代道路','background:#14935a'+LINE]]));
+  :[['沒封路','background:#14935a'],['要繞路','background:#e87400'],['去不了','background:#e0102c']].concat(m==='car'?[['要確認','background:#ffd21f']]:[]));
  if(last)draw(last);
 }
 document.querySelectorAll('#mode button').forEach(function(b){b.addEventListener('click',function(){pick(b.dataset.m)})});
@@ -237,7 +239,7 @@ function prep(s){
  if(s.far)return s;
  if(!s.at){var n=snap(s.p);s.at=[n[0],n[1]];s.gap=n[2];if(n[2]>15){s.far=1;return s}}
  if(s.gap===undefined)s.gap=km(s.p,pt(s.at[0],s.at[1]));
- s.need=route(HOME,s.at,[]).q;s.extra=1;if(s.need.some(function(q){return /^(156|1|23)$/.test(q[0])}))s.hw=1;return s;
+ s.need=route(HOME,s.at,[]).q;s.extra=1;if(s.need.some(function(q){return /^(156|22|1|23)$/.test(q[0])}))s.hw=1;return s;
 }
 var mine=[],picked={};
 try{mine=JSON.parse(localStorage.getItem('road-mine')||'[]');picked=JSON.parse(localStorage.getItem('road-pre')||'{}')}catch(e){mine=[];picked={}}
@@ -248,9 +250,9 @@ var shown=[],open=null;
 // 找一條全程都沒有封路通報的替代路線
 function detour(s,d){
  if(!d.ok||!s.at)return null;
- if(s.alt)for(var i=0;i<s.alt.length;i++)if(!d.closed.some(function(c){return s.alt[i][1].some(function(q){return blocks(c,q)})}))return {name:s.alt[i][0],q:s.alt[i][1]};
+ if(s.alt)for(var i=0;i<s.alt.length;i++)if(!d.closed.some(function(c){return s.alt[i][1].some(function(q){return blocks(c,q)})}))return {name:s.alt[i][0],q:s.alt[i][1],far:false};
  var from=s.from||HOME,r=route(from,s.at,d.closed),n=route(from,s.at,[]);
- return r&&r.q.length?{name:names(r.q)+(r.km>n.km*1.6?'，非常遠':''),q:r.q}:null;
+ return r&&r.q.length?{name:names(r.q),q:r.q,far:r.km>n.km*1.6}:null;
 }
 function zh(c){
  var d=c.detail||{},k=d.kind||'',w=d.cause||'',m=(d.period||'').match(/(\d{4})年(\d{2})月(\d{2})日/);
@@ -258,30 +260,73 @@ function zh(c){
   +'\n'+c.section+(w||m?'\n'+(/雪/.test(w)?'下雪':/損壊|崩/.test(w)?'道路崩塌':/工事/.test(w)?'施工':w)+(m?'　'+(+m[1])+'/'+(+m[2])+'/'+(+m[3])+' 起':''):'')
   +(c.road==='158'&&/丹生川/.test(c.section)&&/損壊/.test(w)?'\n旁邊有窄的臨時便道，小車可走，'+(mode==='bus'?'遊覽車要先問司機':'冬天路滑要小心'):'');
 }
-function say(t,w){$('box').textContent=t;if(w)links($('box'),w);$('box').style.display='block'}
+// 卡片：景點、結論、最多三行說明；細節按一下才出現
+function say(t,v,col,lines,more,w){
+ var b=$('box'),h=document.createElement('h3');b.replaceChildren(h);h.textContent=t;
+ if(v){var p=document.createElement('b');p.style.background=col;p.textContent=v;h.appendChild(p)}
+ (lines||[]).forEach(function(x){var p=document.createElement('p');p.textContent=x;b.appendChild(p)});
+ if(more){
+  var m=document.createElement('div'),k=document.createElement('button');m.className='more';m.textContent=more;k.type='button';k.textContent='看詳細';
+  k.onclick=function(e){e.stopPropagation();m.style.display='block';k.remove()};b.append(k,m);
+ }
+ if(w)links(b,w);b.style.display='block';b.scrollTop=0;
+}
+var GO='#14935a',TURN='#e87400',NO='#e0102c',ASK='#f2a900',NA='#6b7890';
+// 判斷一個景點：沒封路 / 要繞路 / 去不了 / 要確認
+function judge(s,d){
+ if(s.base)return {k:'base',col:'#0b2350'};
+ if(s.far)return {k:'na',t:'不能判斷',col:NA,mark:'?'};
+ var on=d.closed.filter(function(c){return s.need.some(function(q){return blocks(c,q)})}),hit=on.filter(function(c){return !soft(c)}),go=hit.length?detour(s,d):null;
+ if(go)return {k:'turn',t:go.far?'要繞很遠':'要繞路',col:TURN,mark:'繞',on:on,go:go,way:go.q};
+ if(hit.length)return {k:'no',t:d.ok?'去不了':'封路',col:NO,mark:'x',on:on,way:s.need};
+ if(!d.ok)return {k:'na',t:'資料不完整',col:NA,mark:'?',on:on,way:s.need};
+ if(on.length)return {k:'ask',t:'要確認',col:ASK,mark:'?',on:on,way:s.need};
+ return {k:'go',t:'沒封路',col:GO,mark:'v',on:on,way:s.need};
+}
+function why(c){var w=(c.detail||{}).cause||'';return /雪/.test(w)?'下雪':/損壊|崩/.test(w)?'道路崩塌':/工事/.test(w)?'施工':''}
+function card(s,d){
+ var j=judge(s,d),L=[],seen={};
+ if(j.k==='base')return say(s.n,'出發點','#0b2350');
+ if(s.far)return say(s.n,j.t,j.col,['附近沒有監看的道路']);
+ var list=j.on.filter(function(c){return j.k==='ask'||!soft(c)}).map(function(c){return (c.road==='shin'?'新穗高縣道':c.road+' 號')+(why(c)?'（'+why(c)+'）':'')}).filter(function(x){return seen[x]?false:seen[x]=1});
+ if(j.k==='ask')L.push('大型車禁行：'+list.join('、'),'小車能不能走，要再確認');
+ else if(list.length)L.push((mode==='bus'?'不能走：':'封路：')+list.join('、'));
+ if(j.go)L.push((s.from?'從高山改走：':'改走：')+j.go.name);
+ else if(j.k==='go')L.push((s.from?'從高山走 ':'從名古屋走 ')+names(j.way));
+ if(j.go&&mode==='bus')L.push('遊覽車能不能走，先問司機');
+ if(mode==='bus'&&j.k!=='no'&&j.way.some(function(q){return q[0]==='156'&&q[1]<7&&q[2]>5}))L.push('156 號限高 3.5 公尺，先問司機');
+ if(s.extra&&s.gap>1.5&&j.k!=='no')L.push('最後約 '+Math.round(s.gap)+' 公里小路沒有監看');
+ var more=j.on.map(zh);if(s.hw)more.push('這裡只看一般道路，高速公路要另外看');
+ say(s.n+(s.n2?'、'+s.n2:''),j.t,j.col,L,more.join('\n'));
+}
 function draw(d){
  last=d;shown=all();seats=null;var g=$('map');g.replaceChildren();g.setAttribute('class',d.ok||mode==='rail'?'':'nodata');
  if(mode==='rail'){drawRail(d,g);stamp(d);return}
- S('path',{d:path(HWAY),'class':'hw'},g);
+ var sel=open!==null&&shown[open]?judge(shown[open],d):null,way=sel&&sel.way;
  Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'case'},g)});
- Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'road'},g)});
- ALT.forEach(function(q){S('path',{d:part(q[0],q[1],q[2]),'class':'alt'},g)});
+ var base=S('g',way?{'class':'dim'}:{},g);
+ Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'road'},base)});
+ // 選了景點：只強調要走的路
+ if(way){way.forEach(function(q){S('path',{d:part(q[0],q[1],q[2]),'class':'waycase'},g)});way.forEach(function(q){S('path',{d:part(q[0],q[1],q[2]),'class':'way'},g)})}
  d.closed.forEach(function(c,i){
   var s=span(c),n=ROADS[c.road];
   if(s[1]<=n[0][0]||s[0]>=n[n.length-1][0])return;
   S('path',{d:part(c.road,s[0],s[1]),'class':soft(c)?'ask':'shut','data-i':i},g);
  });
- SHIELD.forEach(function(s){var x=X(s[2]),y=Y(s[1]),w=s[0].length*9+10;S('rect',{x:x-w/2,y:y-10,width:w,height:20,rx:6,fill:'#0b2350'},g);S('text',{x:x,y:y+4.6,'class':'sh'},g,s[0])});
- if(open!==null&&shown[open]&&shown[open].need){var w=shown[open],h=w.need.some(function(q){return d.closed.some(function(c){return blocks(c,q)})}),dt=h?detour(w,d):null;(dt?dt.q:w.need).forEach(function(q){g.insertBefore(S('path',{d:part(q[0],q[1],q[2]),'class':'way'}),g.firstChild)})}
+ SHIELD.forEach(function(s){
+  if(way?!way.some(function(q){return q[0]===s[0]}):!/^(156|41|158|22)$/.test(s[0]))return;
+  var x=X(s[2]),y=Y(s[1]),w=s[0].length*9+10;S('rect',{x:x-w/2,y:y-10,width:w,height:20,rx:6,fill:'#0b2350'},g);S('text',{x:x,y:y+4.6,'class':'sh'},g,s[0]);
+ });
  shown.forEach(function(s,i){
-  var x=X(s.p[1]),y=Y(s.p[0]),on=s.need?d.closed.filter(function(c){return s.need.some(function(q){return blocks(c,q)})}):[],hit=on.some(function(c){return !soft(c)}),may=on.length>0&&!hit;
-  var go=hit?detour(s,d):null;
-  if(go)S('circle',{cx:x,cy:y,r:s.extra?19:23,fill:'#14935a',stroke:'#fff','stroke-width':3},g);
-  var col=s.base?'#0b2350':s.far?'#8b97ad':hit?'#e0102c':!d.ok?'#8b97ad':s.hw||may?'#ffd21f':'#2f6fe0',o=S('g',{'data-s':i},g);
-  S('circle',{cx:x,cy:y,r:(hit?17:14)-(s.extra||s.far?3:0),fill:col,stroke:'#fff','stroke-width':4},o);
-  if(hit)S('path',{d:'M'+(x-6)+' '+(y-6)+'L'+(x+6)+' '+(y+6)+'M'+(x+6)+' '+(y-6)+'L'+(x-6)+' '+(y+6),stroke:'#fff','stroke-width':5,'stroke-linecap':'round'},o);
-  else if((s.hw||may)&&d.ok)S('text',{x:x,y:y+6.5,'text-anchor':'middle','font-size':19,style:'stroke:none'},o,'?');
-  label(s,x,y,o,hit?'bad':'',go);
+  var x=X(s.p[1]),y=Y(s.p[0]),j=judge(s,d),o=S('g',{'data-s':i},g);
+  if(sel&&i!==open&&!s.base)o.setAttribute('class','dim');
+  S('circle',{cx:x,cy:y,r:s.extra||s.far?13:15,fill:j.col,stroke:'#fff','stroke-width':4},o);
+  var line={fill:'none',stroke:'#fff','stroke-width':4.5,'stroke-linecap':'round','stroke-linejoin':'round'};
+  if(j.mark==='x')line.d='M'+(x-5)+' '+(y-5)+'l10 10m0 -10l-10 10';
+  if(j.mark==='v')line.d='M'+(x-6)+' '+y+'l4.5 5l8 -9.5';
+  if(line.d)S('path',line,o);
+  else if(j.mark)S('text',{x:x,y:y+5.6,'text-anchor':'middle','font-size':16,style:'stroke:none;fill:#fff'},o,j.mark);
+  label(s,x,y,o,j.k==='no'?'bad':'');
  });
  stamp(d);
 }
@@ -301,13 +346,13 @@ $('map').addEventListener('click',function(e){
  var r=e.target.closest('[data-i]'),s=e.target.closest('[data-s]');$('box').style.display='none';
  if(!last)return;e.stopPropagation();
  if(open!==null||s){open=s&&mode!=='rail'?+s.getAttribute('data-s'):null;if(r)r={getAttribute:r.getAttribute.bind(r)};var id=s?+s.getAttribute('data-s'):null;draw(last);s=id===null?null:shown[id]}
- if(r&&mode!=='rail')return say(zh(last.closed[+r.getAttribute('data-i')]));
+ if(r&&mode!=='rail'){var c=last.closed[+r.getAttribute('data-i')];return say(c.road==='shin'?'新穗高縣道':c.road+' 號',soft(c)?'要確認':mode==='bus'&&/大型/.test((c.detail||{}).kind||'')?'大型車禁行':'封路',soft(c)?ASK:NO,why(c)?['原因：'+why(c)]:[],zh(c))}
  if(!s)return;
- if(s.base)return say(s.n+'：出發點');
- if(mode==='rail'){var w=RAIL[s.n]||s.rail,k=last.kintetsu;return w?say(s.n+'\n'+w[0]+(s.n==='長島樂園'?'\n'+(k==='ok'?'近鐵：沒有 15 分鐘以上的誤點':k==='delay'?'近鐵名古屋線：有誤點或停駛班次':k==='stop'?'近鐵名古屋線：停駛':'近鐵：沒讀到資料')+'\n桑名到長島的巴士沒有監看':''),w[1]):say(s.n+'\n'+(s.own?'電車要自己查':'搭電車不方便，建議坐車去'))}
- if(s.far)return say(s.n+'\n附近沒有監看的道路，不能判斷');
- var h=last.closed.filter(function(c){return s.need.some(function(q){return blocks(c,q)})});
- say(s.n+(s.n2?'、'+s.n2:'')+'\n'+(mode==='bus'&&/合掌村|牧歌/.test(s.n)?'156 號高鷲～白川鄉限高 3.5 公尺，先問司機車高\n':'')+(h.length&&h.every(soft)?'官方寫大型車禁行，小車能不能走要再確認\n'+h.map(zh).join('\n'):h.length?(detour(s,last)?'可以繞（黃色）：'+detour(s,last).name+'\n'+(mode==='bus'?'（大巴能不能走要問司機）\n':''):last.ok?'沒有替代道路可走\n':'')+h.map(zh).join('\n'):!last.ok?'資料不完整，不能確定':s.hw?'國道沒有封路通報，高速要另外確認':'沒有封路通報')+(s.extra?'\n從名古屋走 '+names(s.need)+(s.gap>1.5?'\n最後約 '+Math.round(s.gap)+' 公里的小路沒有監看':''):''));
+ if(mode!=='rail')return card(s,last);
+ if(s.base)return say(s.n,'出發點','#0b2350');
+ var w=RAIL[s.n]||s.rail,k=last.kintetsu,L=w?[w[0]]:[s.own?'電車要自己查':'建議坐車去'];
+ if(s.n==='長島樂園')L.push(k==='ok'?'近鐵：沒有 15 分鐘以上的誤點':k==='delay'?'近鐵：有誤點或停駛班次':k==='stop'?'近鐵：停駛':'近鐵：沒讀到資料','桑名到長島的巴士沒有監看');
+ say(s.n,w||s.own?'':'電車不方便',NA,L,'',w&&w[1]);
 });
 // 加景點
 function item(box,n,sub,on,fn){var b=document.createElement('button');b.type='button';b.className='it';b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+n;var t=document.createElement('span');t.textContent=sub;b.appendChild(t);b.onclick=fn;box.appendChild(b)}
@@ -338,7 +383,7 @@ $('find').addEventListener('submit',async function(e){
   l.forEach(function(f){var q=snap(f.p);item(h,f.n,(q[2]>15?'附近沒有監看的道路':'靠近 '+names([[q[0]]]))+'，按一下加入',false,function(){addMine(f.n,f.p)})});
  }catch(x){h.textContent='沒連上，請再找一次'}
 });
-$('box').addEventListener('click',function(){this.style.display='none'});
+$('box').addEventListener('click',function(e){if(e.target.closest('a'))return;this.style.display='none';if(open!==null){open=null;draw(last)}});
 // 資料是加密的，鑰匙在私人連結的 # 後面，存在這支手機裡
 var PUB={"kty":"EC","crv":"P-256","x":"Q-0hyOALB30Kooqc_LrTqqCMlCF594JYthFJbibribU","y":"xfPDhHRoNwAA5bP7H3-Wt8Ixbk4pPW3QpWh47fVQ25w"};
 var REPO='yugohsu/park-maintenance',busy=false,failed=false;
