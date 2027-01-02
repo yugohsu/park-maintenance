@@ -76,6 +76,23 @@ svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
 #add{display:block;width:calc(100% - 28px);max-width:532px;margin:4px auto 8px}
 #sheet{display:none;position:fixed;inset:0;z-index:5;background:#e9f1ff;overflow:auto;padding:16px 16px 40px}
+#edit{display:none;position:fixed;inset:0;z-index:5;background:#e9f1ff;overflow:auto;padding:14px 14px 40px}
+#edit>*{max-width:532px;margin-left:auto;margin-right:auto}
+#edit h2{font-size:24px;margin:16px 0 8px;color:#0b3d91}
+.stop{background:#fff;border:3px solid #b9cbec;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.stop p{margin:0 0 8px;font-size:23px;line-height:1.3}
+.stop p b{display:inline-block;margin-left:8px;padding:1px 11px;border-radius:20px;color:#fff;font-size:17px;vertical-align:2px}
+.stop p i{font-style:normal;color:#3c5688;font-size:18px;margin-right:6px}
+.stop div{display:flex;gap:8px}
+.stop button{flex:1;min-height:50px;padding:0;font-size:20px;background:#0b3d91;color:#fff;box-shadow:none}
+.stop button:disabled{opacity:.25}.stop .del{background:#fff;color:#e0102c;border:3px solid #e0102c}
+#quick{display:flex;flex-wrap:wrap;gap:8px}
+#quick button{min-height:50px;padding:0 15px;font-size:20px;background:#fff;color:#0b3d91;border:3px solid #0b3d91;box-shadow:none}
+#efind{display:flex;gap:8px;margin-top:10px}#eq{flex:1;min-width:0;height:56px;border:3px solid #0b3d91;border-radius:14px;padding:0 12px;font:inherit;font-size:20px;color:#0b2350;background:#fff}
+#ehits{margin-top:10px;font-size:19px}
+#edone,#eback{display:block;width:100%;margin-top:16px}#edone{position:sticky;bottom:10px;z-index:1;font-size:24px;border:3px solid #0b3d91}#eback{background:#fff;color:#0b3d91;box-shadow:none}
+#day .fix{display:block;width:100%;min-height:54px;margin:6px 0 2px;padding:8px 10px;font-size:20px;line-height:1.3;box-shadow:none}
+#day .chg{float:right;min-height:44px;padding:0 14px;margin-left:8px;font-size:19px;background:#0b3d91;color:#fff;box-shadow:none}
 #sheet h2{font-size:24px;margin:10px 0 8px;color:#0b3d91}
 #sheet>*{max-width:532px;margin-left:auto;margin-right:auto}
 .it{display:block;width:100%;min-height:64px;margin:0 0 10px;padding:10px 14px;background:#fff;color:#0b2350;border:3px solid #b9cbec;box-shadow:none;text-align:left;font-size:22px;line-height:1.3}
@@ -93,7 +110,7 @@ small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c56
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=26" target="_self">看樂園</a><a href="../flight/?v=26" target="_self">找機票</a></nav>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=27" target="_self">看樂園</a><a href="../flight/?v=27" target="_self">找機票</a></nav>
 <div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
@@ -103,6 +120,7 @@ small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c56
 <div id="wrap"><svg id="map" viewBox="0 0 400 755" role="img" aria-label="岐阜道路地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大">＋</button><button type="button" id="zout" aria-label="縮小">－</button><button type="button" id="fit">全圖</button></div></div>
 <button id="drive" type="button">整天路線給司機看</button>
 <button id="add" type="button">加景點</button>
+<div id="edit" role="dialog" aria-label="改行程"><h2 id="et"></h2><div id="stops"></div><h2>加一個點</h2><div id="quick"></div><form id="efind"><input id="eq" type="text" placeholder="找其他景點，例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="ehits"></div><button id="eback" type="button">恢復原本行程</button><button id="edone" type="button">完成</button></div>
 <div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button><small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本、名古屋高速道路公社 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small></div>
 <div id="key"></div>
 <div id="links"></div>
@@ -259,15 +277,15 @@ function wide(t,f){var w=0;for(var i=0;i<t.length;i++)w+=t.charCodeAt(i)>255?f:f
 function seat(){still(seat0)}
 function seat0(){
  seats=[];
- shown.forEach(function(s){if(s.extra||s.far)return;var x=X(s.p[1]),y=Y(s.p[0]),w=wide(s.tag||s.n,20);seats.push([x-19,y-19,x+19,y+19]);
+ shown.forEach(function(s){if(s.extra||s.far||s.hide)return;var x=X(s.p[1]),y=Y(s.p[0]),w=wide(s.tag||s.n,20);seats.push([x-19,y-19,x+19,y+19]);
   if(s.up)seats.push([x+14-w,y-40,x+14,y-20]);else if(s.left)seats.push([x-27-w,y-11,x-21,y+12]);
   else if(s.end)seats.push(tight()?[s.end-140,y+s.dy-18,s.end,y+s.dy+28]:[x-70,y+s.dy-18,x+70,y+s.dy+28]);else if(s.dy&&!s.end)seats.push([x+(s.lx||6),y+s.dy-18,x+(s.lx||6)+Math.max(w,wide(s.n2||'',20)),y+s.dy+(s.n2?28:5)]);else seats.push([x+23,y-11,x+29+Math.max(w,wide(s.n2||'',20)),y+(s.n2?35:12)])});
  if(mode==='rail')TAG.forEach(function(s){var x=X(s[2]),y=Y(s[1]),w=wide(s[0],14)/2+5;seats.push([x-w,y-10,x+w,y+10])});
- shown.forEach(function(s){if(s.extra||s.far){var x=X(s.p[1]),y=Y(s.p[0]);seats.push([x-14,y-14,x+14,y+14])}});
- shown.forEach(function(s){if(s.extra||s.far){var l=find(s,X(s.p[1]),Y(s.p[0]));s.lab=[l[0]-X(s.p[1]),l[1]-Y(s.p[0])]}});
+ shown.forEach(function(s){if((s.extra||s.far)&&!s.hide){var x=X(s.p[1]),y=Y(s.p[0]);seats.push([x-14,y-14,x+14,y+14])}});
+ shown.forEach(function(s){if((s.extra||s.far)&&!s.hide){var l=find(s,X(s.p[1]),Y(s.p[0]));s.lab=[l[0]-X(s.p[1]),l[1]-Y(s.p[0])]}});
 }
 function find(s,x,y){
- var w=wide(s.n,17),best=null;
+ var w=wide(s.tag||s.n,17),best=null;
  [[x+20,y+6],[x-20-w,y+6],[x-w/2,y+32],[x-w/2,y-20],[x-6,y+32],[x-w+6,y+32],[x-6,y-20],[x-w+6,y-20]].forEach(function(c,k){
   if(V.k<1.3)c[0]=Math.max(4,Math.min(396-w,c[0]));
   var b=[c[0],c[1]-15,c[0]+w,c[1]+4],v=k*3+(b[1]<2||b[3]>FULL*V.k-3?4000:0);
@@ -277,8 +295,8 @@ function find(s,x,y){
  seats.push(best[2]);return best[1];
 }
 function place(s,x,y,o,cls){
- if(!seats)seat();
- var t={x:x+s.lab[0],y:y+s.lab[1],'font-size':17};if(cls)t['class']='bad2';S('text',t,o,s.n);
+ if(!seats)seat();if(!s.lab)return;
+ var t={x:x+s.lab[0],y:y+s.lab[1],'font-size':17};if(cls)t['class']='bad2';S('text',t,o,s.tag||s.n);
 }
 function label(s,x,y,o,cls,go){
  if(s.extra||s.far)return place(s,x,y,o,cls);
@@ -293,7 +311,7 @@ function label(s,x,y,o,cls,go){
 // 每條路都標號碼：短的路先排，避開景點和字；放大後會標更多個
 var tags=null,tagKey='';
 function shields(g,way){
- var key=[V.k.toFixed(2),day,mode,open,last.time,hwSig,shown.map(function(s){return s.n}).join()].join('|');
+ var key=[V.k.toFixed(2),day,mode,open,last.time,hwSig,shown.map(function(s){return s.tag||s.n}).join()].join('|');
  // 兩指縮放的途中先沿用舊位置，停下來才重排
  if(!tags||key!==tagKey&&!(pinch&&tags)){tags=still(function(){return spots(way)});tagKey=key}
  tags.forEach(function(z){
@@ -389,11 +407,15 @@ var mine=[],picked={};
 try{mine=JSON.parse(localStorage.getItem('road-mine')||'[]');picked=JSON.parse(localStorage.getItem('road-pre')||'{}')}catch(e){mine=[];picked={}}
 function keep(){try{localStorage.setItem('road-mine',JSON.stringify(mine));localStorage.setItem('road-pre',JSON.stringify(picked))}catch(e){}}
 function isOn(s){return picked[s.n]===undefined?!!s.on:picked[s.n]}
-function all(){return (onDay()?plan(last):SPOTS).concat(PRE.filter(function(s){return isOn(s)&&(!onDay()||s.day===undefined||s.day===day)}).map(prep),mine.map(function(m){return prep({n:m.n,p:m.p,own:1})}))}
+function all(){var T=onDay()?trip(day):[],no=function(s){return T.indexOf(s.n)<0};return (onDay()?plan(last):SPOTS).concat(PRE.filter(function(s){return isOn(s)&&no(s)&&(!onDay()||s.day===undefined||s.day===day)}).map(prep),mine.filter(no).map(function(m){return prep({n:m.n,p:m.p,own:1})}))}
 var shown=[],open=null;
 // 每天的行程（1/3 團和 1/17 團走法相同）
 var TRIP=[['名古屋東急飯店','牧歌之里','合掌村','高山東急飯店'],['高山東急飯店','庄川峽遊船','高山東急飯店'],['高山東急飯店','新穗高','高山東急飯店','名古屋東急飯店'],['名古屋東急飯店','長島樂園','名古屋東急飯店'],['名古屋東急飯店','樂高樂園']];
-var DATES;
+var DATES,own=[],diy={};
+try{own=JSON.parse(localStorage.getItem('road-own')||'[]');diy=JSON.parse(localStorage.getItem('road-trip')||'{}')}catch(e){own=[];diy={}}
+function saveTrip(){try{localStorage.setItem('road-own',JSON.stringify(own));localStorage.setItem('road-trip',JSON.stringify(diy))}catch(e){}}
+function trip(i){var t=diy[DATES[i]];return t&&t.length>1&&t.every(find1)?t:TRIP[i]}
+function setTrip(i,t){if(t.join()===TRIP[i].join())delete diy[DATES[i]];else diy[DATES[i]]=t;saveTrip()}
 // 晚上六點後先看隔天；行程還很久就看全部
 function autoDay(){
  var iso=function(h){return new Date(Date.now()+(9+h)*3600000).toISOString().slice(0,10)},d=iso(0),t=iso(6);
@@ -407,20 +429,25 @@ function newDay(){var a=autoDay();if(a===auto)return;auto=day=a;open=null;$('box
 function short(n){return n.replace('東急飯店','')}
 function md(i){return (+DATES[i].slice(0,2))+'/'+(+DATES[i].slice(3))}
 function onDay(){return day>=0&&mode!=='rail'}
-function find1(n){return SPOTS.filter(function(s){return s.n===n})[0]}
+function find1(n){
+ var s=SPOTS.filter(function(x){return x.n===n})[0];if(s)return s;
+ s=PRE.concat(own,mine).filter(function(x){return x.n===n})[0];return s?prep(Object.assign({},s)):null;
+}
 // 158 號丹生川從 2026 年 2 月起長期封閉，平常路線就不走那裡
 var LONG=[{road:'158',a:4,b:4}];
 // 從上一站一段一段接下去；到不了的點就跳過，從上一站直接去下一站
-function plan(d){
- var T=TRIP[day],cur=find1(T[0]),out=[],seen={};
+function plan(d,list){
+ var T=list||trip(day),cur=find1(T[0]),out=[],nums={};
  T.slice(1).forEach(function(n,i){
   var s=Object.assign({},find1(n)),at=cur.at||HOME;
-  s.at=s.at||HOME;s.base=0;s.alt=null;s.from=at;s.fromName=short(cur.n);s.step=i+1;s.tag=(i+1)+' '+n;
-  s.need=route(at,s.at,LONG).q;s.hw=1;
+  s.at=s.at||HOME;s.base=0;s.from=at;s.fromName=short(cur.n);s.step=i+1;s.tag=(i+1)+' '+n;
+  s.need=route(at,s.at,LONG).q;
   if(!s.need.length)return;
+  // 同一個地方去兩次，地圖上只畫一個，號碼寫在一起
+  (nums[n]=nums[n]||[]).forEach(function(o){o.hide=1});nums[n].push(s);s.tag=nums[n].map(function(o){return o.step}).join('・')+' '+n;
   out.push(s);if(!(d.ok&&judge(s,d).k==='no'))cur=s;
  });
- if(!T.slice(1).some(function(n){return n===T[0]}))out.push(Object.assign({},find1(T[0]),{base:1,tag:'出發 '+T[0]}));
+ if(T.slice(1).indexOf(T[0])<0)out.push(Object.assign({},find1(T[0]),{base:1,tag:'出發 '+T[0]}));
  return out;
 }
 function zh(c){
@@ -537,6 +564,7 @@ function paint(){
  hwClosed().forEach(function(c){S('path',{d:part(c.road,c.a,c.b),'class':'shut','data-h':c.road},g)});
  shields(g,way||use);
  shown.forEach(function(s,i){
+  if(s.hide)return;
   var x=X(s.p[1]),y=Y(s.p[0]),j=jd(i),o;if(x<-150||x>550||y<-40||y>805)return;o=S('g',{'data-s':i},g);
   if(sel&&i!==open&&!s.base)o.setAttribute('class','dim');
   S('circle',{cx:x,cy:y,r:s.extra||s.far?13:15,fill:j.col,stroke:'#fff','stroke-width':4},o);
@@ -549,6 +577,57 @@ function paint(){
  });
  stamp(d);
 }
+function again(){open=null;$('box').style.display='none';if(last){draw(last);focus()}}
+// 試算一種走法：每一站都到得了才算數
+function trial(T){
+ var P=plan(last,T).filter(function(s){return s.step}),km=0,ok=P.length>0&&P.every(function(s){var j=judge(s,last);if(j.k!=='go'&&j.k!=='turn')return false;km+=wayKm(j.way);return true});
+ return ok?{T:T,km:km}:null;
+}
+function wayKm(q){return q.reduce(function(s,x){return s+km(pt(x[0],x[1]),pt(x[0],x[2]))},0)}
+function orders(a){if(a.length<2)return [a];var o=[];a.forEach(function(x,i){orders(a.slice(0,i).concat(a.slice(i+1))).forEach(function(r){o.push([x].concat(r))})});return o}
+function bestOrder(a,mid,z){var b=null;(mid.length>4?[mid]:orders(mid)).forEach(function(m){var t=trial([a].concat(m,[z]));if(t&&(!b||t.km<b.km-1))b=t});return b}
+var advKey='',advOut=[];
+function advice(T){
+ var key=[day,mode,T.join(),last.time,JSON.stringify(last.closed.length),JSON.stringify(hwClosed()),hwUnknown().length].join('|');
+ if(key===advKey)return advOut;advKey=key;advOut=[];
+ var O=TRIP[day],lost=shown.filter(function(s){return s.step&&jd(shown.indexOf(s)).k==='no'}).map(function(s){return s.n});
+ if(!lost.length){
+  if(T.join()!==O.join()){var back=O.filter(function(n){return T.indexOf(n)<0});if(back.length&&trial(O))advOut.push({t:back.join('、')+'可以去了，改回原本行程',T:O})}
+  return advOut;
+ }
+ var a=T[0],z=T[T.length-1],mid=T.slice(1,-1).filter(function(n){return lost.indexOf(n)<0});
+ if(lost.indexOf(z)>=0)return advOut;
+ var b=bestOrder(a,mid,z);if(!b&&mid.length===0&&a!==z)b=trial([a,z]);
+ if(b&&b.T.length>1&&(mid.length||a!==z))advOut.push({t:'建議：拿掉'+lost.map(tiny).join('、')+'，走 '+b.T.map(tiny).join('→'),T:b.T});
+ // 順路的替代景點：多繞不到兩成才建議
+ var base=b?b.km:0,alt=null;
+ PRE.forEach(function(s){if(T.indexOf(s.n)>=0)return;var t=bestOrder(a,mid.concat(s.n),z);if(t&&(!base||t.km<base*1.2+5)&&(!alt||t.km<alt.km)){t.n=s.n;alt=t}});
+ if(alt)advOut.push({t:'建議：'+lost.map(tiny).join('、')+'換成'+alt.n+'，走 '+alt.T.map(tiny).join('→'),T:alt.T});
+ return advOut;
+}
+// 改行程
+var ed=[];
+function editOpen(){ed=trip(day).slice();$('box').style.display='none';open=null;$('ehits').replaceChildren();$('eq').value='';editDraw();$('edit').style.display='block';$('edit').scrollTop=0}
+function editDraw(){
+ var b=$('stops'),st={};b.replaceChildren();$('et').textContent=md(day)+' 行程（由上到下的順序）';
+ if(last&&last.ok&&ed.length>1)plan(last,ed).forEach(function(s){if(s.step)st[s.step]=judge(s,last)});
+ ed.forEach(function(n,i){
+  var d=document.createElement('div'),p=document.createElement('p'),g=document.createElement('i'),w=document.createElement('div');d.className='stop';
+  g.textContent=i?i+'.':'出發';p.append(g,n);if(st[i]){var v=document.createElement('b');v.textContent=st[i].t;v.style.background=st[i].col;p.appendChild(v)}
+  [['上移',i>0,function(){ed.splice(i-1,0,ed.splice(i,1)[0])}],['下移',i<ed.length-1,function(){ed.splice(i+1,0,ed.splice(i,1)[0])}],['拿掉',ed.length>2,function(){ed.splice(i,1)}]].forEach(function(x,k){
+   var q=document.createElement('button');q.type='button';q.textContent=x[0];q.disabled=!x[1];if(k===2)q.className='del';q.onclick=function(){x[2]();editDraw()};w.appendChild(q)});
+  d.append(p,w);b.appendChild(d);
+ });
+ var q=$('quick');q.replaceChildren();
+ SPOTS.concat(PRE,own).forEach(function(s){if(ed.indexOf(s.n)>=0&&!/東急/.test(s.n))return;var k=document.createElement('button');k.type='button';k.textContent=s.n;k.onclick=function(){editAdd(s.n)};q.appendChild(k)});
+ $('eback').style.display=ed.join()===TRIP[day].join()?'none':'block';
+}
+// 新的點放在最後一站前面
+function editAdd(n){ed.splice(ed.length-1,0,n);editDraw();$('ehits').textContent='已加在最後一站前面：'+n+'，可以用上移、下移調整';$('edit').scrollTo({top:0,behavior:'smooth'})}
+$('edone').onclick=function(){ed=ed.filter(function(n,i){return !i||n!==ed[i-1]});if(ed.length>1)setTrip(day,ed);$('edit').style.display='none';again();scrollTo(0,0)};
+$('eback').onclick=function(){ed=TRIP[day].slice();editDraw();$('edit').scrollTop=0};
+$('efind').addEventListener('submit',function(e){e.preventDefault();$('eq').blur();var w=$('eq').value.trim();search(w,$('ehits'),function(n,p){
+ if(!/\d{2}\.\d/.test(w))n=w;n=n.slice(0,12);if(SPOTS.concat(PRE).some(function(s){return s.n===n}))return editAdd(n);own=own.filter(function(s){return s.n!==n});{if(snap(p)[2]>15){$('ehits').textContent='附近沒有監看的道路，不能放進行程';return}own.push({n:n,p:p});saveTrip()}$('eq').value='';editAdd(n)})});
 // 日期按鈕和當天結論
 function dayBar(){
  var b=$('days');b.replaceChildren();b.style.display=mode==='rail'?'none':'flex';
@@ -559,7 +638,7 @@ function dayBar(){
 function focus(){
  if(!onDay())return view(1,0,0,FULL);
  var k=V.k,ox=V.x,oy=V.y,P=[];V.k=1;V.x=V.y=0;
- shown.forEach(function(s,i){if(s.far||s.extra&&s.day!==day)return;P.push(s.p);if(s.step&&jd(i).k!=='no')jd(i).way.forEach(function(q){P.push(pt(q[0],q[1]),pt(q[0],q[2]))})});
+ shown.forEach(function(s,i){if(s.far||s.extra&&!s.step&&s.day!==day)return;P.push(s.p);if(s.step&&jd(i).k!=='no')jd(i).way.forEach(function(q){P.push(pt(q[0],q[1]),pt(q[0],q[2]))})});
  var x=P.map(function(p){return X(p[1])}),y=P.map(function(p){return Y(p[0])}),a=Math.min.apply(null,x),b=Math.max.apply(null,x),c=Math.min.apply(null,y),e=Math.max.apply(null,y);
  V.k=k;V.x=ox;V.y=oy;
  // 左右留位置給景點的字
@@ -571,14 +650,12 @@ function focus(){
 $('drive').addEventListener('click',function(){dayDriver()});
 function tiny(n){return short(n).replace(/遊船|樂園/,'')}
 function dayInfo(){
- var b=$('day');b.replaceChildren();b.style.display=onDay()?'block':'none';$('drive').style.display=onDay()&&last.ok?'block':'none';if(!onDay())return;
- var bad=0,T=TRIP[day];b.append(md(day)+' '+T.map(tiny).join('→'));b.appendChild(document.createElement('br'));
+ var b=$('day');b.replaceChildren();b.style.display=onDay()?'block':'none';$('drive').style.display=onDay()&&last.ok?'block':'none';$('add').style.display=onDay()?'none':'block';if(!onDay())return;
+ var bad=0,T=trip(day);var c=document.createElement('button');c.type='button';c.className='chg';c.textContent='改行程';c.onclick=editOpen;b.append(c,md(day)+' '+T.map(tiny).join('→'));b.appendChild(document.createElement('br'));
  function pill(t,c){var p=document.createElement('b');p.textContent=t;p.style.background=c;b.appendChild(p)}
  shown.forEach(function(s,i){if(!s.step)return;var j=jd(i);if(j.k!=='go'){bad++;pill((j.k!=='no'&&/東急/.test(s.n)?tiny(org(s))+'→':'')+tiny(s.n)+' '+j.t,j.col)}});
  if(!bad)pill(shown.some(function(s,i){return s.step&&jd(i).wait})?'一般道路沒封路':shown.some(function(s,i){return s.step&&jd(i).way.some(function(q){return HW[q[0]]})})?'高速沒封路，可以走':'沒封路',GO);
- // 中間的點去不了時，看能不能直接到當天的終點
- else{var a=find1(T[0]),z=find1(T[T.length-1]);
-  if(a!==z&&T.length>2&&last.ok&&judge({at:z.at||HOME,from:a.at||HOME},last).k==='go')pill('直達'+short(z.n)+' 可以走',GO)}
+ if(last.ok)advice(T).forEach(function(a){var k=document.createElement('button');k.type='button';k.className='fix';k.textContent=a.t;k.onclick=function(){if(a.own)own=own.concat(a.own);setTrip(day,a.T);again()};b.appendChild(k)});
 }
 function place1(n){return n==='高山東急飯店'||n==='高山'?'高山':JP[n]||n}
 function dayDriver(){
@@ -596,7 +673,9 @@ function dayDriver(){
 // 高速公路狀態列
 function hwBar(){
  var b=$('hwbar');b.replaceChildren();if(mode==='rail'||!last)return;
- (day<0?['NN','E1','E41','E67','E1A','E23']:day===1?['E41','E67']:day<3?['NN','E1','E41','E67']:day===3?['NN','E1A','E23']:['NN','E1A']).forEach(function(r){
+ var L=(day<0?['NN','E1','E41','E67','E1A','E23']:day===1?['E41','E67']:day<3?['NN','E1','E41','E67']:day===3?['NN','E1A','E23']:['NN','E1A']);
+ if(onDay())shown.forEach(function(s,i){if(s.step)jd(i).way.concat(s.need).forEach(function(q){if(HW[q[0]]&&!L.some(function(x){return hk(x)===hk(q[0])}))L.push(q[0])})});
+ L.forEach(function(r){
   var m=hwState(r);if(m&&!m.c.length)return;
   var k=document.createElement('button'),s=document.createElement('span');k.type='button';
   k.className=!m?'un':m.c.length?'sh':'';
@@ -714,10 +793,11 @@ var JA='之の樂楽瀧滝溫温驒騨鄉郷峽峡澤沢櫻桜國国廣広縣県
 function ja(t){return t.replace(/./g,function(c){for(var i=0;i<JA.length;i+=2)if(JA[i]===c)return JA[i+1];return c})}
 function inside(p){return p[0]>34.8&&p[0]<36.76&&p[1]>136.38&&p[1]<137.66}
 function addMine(n,p){if(!mine.some(function(m){return m.n===n}))mine.push({n:n.slice(0,12),p:p});keep();$('q').value='';$('hits').textContent='已加入：'+n;menu()}
-$('find').addEventListener('submit',async function(e){
- e.preventDefault();var t=$('q').value.trim(),h=$('hits');if(!t)return;$('q').blur();
+$('find').addEventListener('submit',function(e){e.preventDefault();$('q').blur();search($('q').value.trim(),$('hits'),addMine)});
+async function search(t,h,add){
+ if(!t)return;
  var c=t.match(/(3\d\.\d+)\s*[,，]\s*(13\d\.\d+)/);
- if(c){var p=[+c[1],+c[2]];if(!inside(p)){h.textContent='這個地點不在地圖範圍';return}return addMine('我的景點'+(mine.length+1),p)}
+ if(c){var p=[+c[1],+c[2]];if(!inside(p)){h.textContent='這個地點不在地圖範圍';return}return add('我的景點'+(mine.length+own.length+1),p)}
  h.textContent='找找看';
  try{
   var r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(ja(t)));if(!r.ok)throw 0;
@@ -726,9 +806,9 @@ $('find').addEventListener('submit',async function(e){
   var seen={};l=l.filter(function(f){return seen[f.n]?false:seen[f.n]=1}).slice(0,6);
   h.replaceChildren();
   if(!l.length){h.textContent='地圖範圍內找不到，請改用日文名稱，或貼上 Google 地圖的座標';return}
-  l.forEach(function(f){var q=snap(f.p);item(h,f.n,(q[2]>15?'附近沒有監看的道路':'靠近 '+names([[q[0]]]))+'，按一下加入',false,function(){addMine(f.n,f.p)})});
+  l.forEach(function(f){var q=snap(f.p);item(h,f.n,(q[2]>15?'附近沒有監看的道路':'靠近 '+names([[q[0]]]))+'，按一下加入',false,function(){add(f.n,f.p)})});
  }catch(x){h.textContent='沒連上，請再找一次'}
-});
+}
 $('box').addEventListener('click',function(e){if(e.target.closest('a'))return;this.style.display='none';if(open!==null){open=null;draw(last)}});
 // 資料是加密的，鑰匙在私人連結的 # 後面，存在這支手機裡
 var PUB={"kty":"EC","crv":"P-256","x":"Q-0hyOALB30Kooqc_LrTqqCMlCF594JYthFJbibribU","y":"xfPDhHRoNwAA5bP7H3-Wt8Ixbk4pPW3QpWh47fVQ25w"};
