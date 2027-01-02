@@ -51,6 +51,7 @@ svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 .hwy.q{stroke-dasharray:3 12}
 [data-h]{cursor:pointer}
 #hwbar{max-width:560px;margin:0 auto;padding:6px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#hwbar:empty{display:none}
 #hwbar button{width:100%;min-height:62px;padding:7px 6px;background:#0a7a3c;color:#fff;box-shadow:none;font-size:21px;line-height:1.3}
 #hwbar span{display:block;font-size:18px}
 #hwbar .un{background:#ffd21f;color:#0b2350}
@@ -72,8 +73,7 @@ svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 #zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:8px}
 #zoom button{width:50px;min-height:50px;padding:0;font-size:32px;line-height:1;box-shadow:0 2px 6px #0b235055}
 #zoom #fit{font-size:18px;background:#0b3d91;color:#fff;display:none}
-#src{text-align:center;padding:4px 0 24px;color:#8b97ad}#src summary{display:inline-block;padding:10px;font-size:14px;list-style:none;cursor:pointer}#src summary::-webkit-details-marker{display:none}
-small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
+small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
 #add{display:block;width:calc(100% - 28px);max-width:532px;margin:4px auto 8px}
 #sheet{display:none;position:fixed;inset:0;z-index:5;background:#e9f1ff;overflow:auto;padding:16px 16px 40px}
 #sheet h2{font-size:24px;margin:10px 0 8px;color:#0b3d91}
@@ -93,7 +93,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=23" target="_self">看樂園</a><a href="../flight/?v=23" target="_self">找機票</a></nav>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=24" target="_self">看樂園</a><a href="../flight/?v=24" target="_self">找機票</a></nav>
 <div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
@@ -103,11 +103,11 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 <div id="wrap"><svg id="map" viewBox="0 0 400 755" role="img" aria-label="岐阜道路地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大">＋</button><button type="button" id="zout" aria-label="縮小">－</button><button type="button" id="fit">全圖</button></div></div>
 <button id="drive" type="button">整天路線給司機看</button>
 <button id="add" type="button">加景點</button>
-<div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button></div>
+<div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button><small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本、名古屋高速道路公社 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small></div>
 <div id="key"></div>
 <div id="links"></div>
 <div id="hws" role="dialog" aria-label="確認高速公路"><h2 id="hwt"></h2><p>1. 先看官方現況</p><a id="hwa"></a><a href="https://ihighway.jp/pcsite/map/?area=area05">看全區高速地圖（iHighway）</a><p>2. 有沒有看到 <b>通行止め</b>？</p><button class="big" id="hwok" type="button">沒有，可以走</button><button class="big no" id="hwno" type="button">有，封路了</button><div id="ics"><p id="ich"></p><div id="icl"></div><button class="big no" id="icd" type="button">完成</button></div><button class="big back" id="hwx" type="button">返回</button></div>
-<details id="src"><summary>資料來源</summary><small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本、名古屋高速道路公社 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small></details>
+
 <div id="box"></div>
 <script>
 {
@@ -581,7 +581,8 @@ function dayDriver(){
 function hwBar(){
  var b=$('hwbar');b.replaceChildren();if(mode==='rail'||!last)return;
  (day<0?['NN','E1','E41','E67','E1A','E23']:day===1?['E41','E67']:day<3?['NN','E1','E41','E67']:day===3?['NN','E1A','E23']:['NN','E1A']).forEach(function(r){
-  var m=hwState(r),k=document.createElement('button'),s=document.createElement('span');k.type='button';
+  var m=hwState(r);if(m&&!m.c.length)return;
+  var k=document.createElement('button'),s=document.createElement('span');k.type='button';
   k.className=!m?'un':m.c.length?'sh':'';
   k.textContent=!m?HW[r].n+' 要確認':HW[r].n+(m.c.length?' 封路':' 沒封路');
   var who=r==='E67'?'高山國道 ':HW[r].g?'官方公告 ':'NEXCO 公告 ',a=hwAuto(r);if(!m&&a&&a.n)k.textContent=HW[r].n+' 有封路公告';
