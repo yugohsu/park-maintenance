@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>機票降價通知</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b3f94">
+<meta name="apple-mobile-web-app-title" content="機票降價">
+<link rel="apple-touch-icon" href="/flight-price/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/flight-price/icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#0b3f94;color:#fff;overflow:hidden;font:700 22px/1.6 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#0b3f94}
+#top a{flex:1;max-width:260px;height:54px;border-radius:14px;background:#fff;color:#0b3f94;text-align:center;text-decoration:none;font-size:25px;line-height:54px}
+#top a.on{background:#ffcb2e;color:#072a66}
+.frame{position:fixed;top:calc(74px + env(safe-area-inset-top));left:0;right:0;bottom:0}
+iframe{width:100%;height:100%;border:0;display:block;background:#e8f0ff}
+#boot{position:fixed;inset:0;z-index:2;background:#0b3f94;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#boot h1{font-size:36px;margin:0}
+#boot a{color:#ffcb2e}
+#boot[hidden]{display:none}
+</style>
+</head>
+<body>
+<nav id="top"><a href="../road/?v=16">看路況</a><a href="../?v=16">看樂園</a><a class="on" aria-current="page">找機票</a></nav>
+<div id="boot"><h1>機票降價通知</h1><div id="msg">開啟中</div></div>
+<div class="frame"><iframe id="app" title="機票降價通知" allow="clipboard-write"></iframe></div>
+<script>
+/* 換網址只要改這一行：Apps Script「網頁應用程式」的網址（結尾是 /exec） */
+var APP_URL = 'https://script.google.com/macros/s/AKfycbyY53arTVOzt422AFVQ1X1cXXR9tl6thjD53Yie1-qCmNmRMoK-hoMHzmjzzhDT2Kg/exec';
+
+var frame = document.getElementById('app'), boot = document.getElementById('boot'), done = false;
+frame.addEventListener('load', function () { done = true; boot.hidden = true; });
+frame.src = APP_URL;
+setTimeout(function () {
+  if (!done) document.getElementById('msg').innerHTML = '比較久，請<a href="' + APP_URL + '">直接打開</a>';
+}, 15000);
+
+/* 記住這台裝置的登入狀態（不是密碼）。只和 Google 的網頁交換，其他網站拿不到 */
+window.addEventListener('message', function (e) {
+  if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+  try {
+    if (e.data.fare === 'ready') e.source.postMessage({ fare: 'token', token: localStorage.getItem('fareToken') || '' }, e.origin);
+    if (e.data.fare === 'save') {
+      if (e.data.token) localStorage.setItem('fareToken', e.data.token); else localStorage.removeItem('fareToken');
+    }
+  } catch (err) {}
+});
+</script>
+</body>
+</html>
