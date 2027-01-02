@@ -93,7 +93,7 @@ small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c56
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=24" target="_self">看樂園</a><a href="../flight/?v=24" target="_self">找機票</a></nav>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=25" target="_self">看樂園</a><a href="../flight/?v=25" target="_self">找機票</a></nav>
 <div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
@@ -251,23 +251,26 @@ function pick(m){
 document.querySelectorAll('#mode button').forEach(function(b){b.addEventListener('click',function(){pick(b.dataset.m)})});
 var seats=null;
 // 高山的字比較長，右邊放不下就靠右放在下面
-function tight(x){return V.k<1.3||x>200&&x<=400}
+function tight(){return V.k<1.3}
+// 以整張地圖的左上角為準來計算
+function still(f){var a=V.x,b=V.y;V.x=V.y=0;try{return f()}finally{V.x=a;V.y=b}}
 function wide(t,f){var w=0;for(var i=0;i<t.length;i++)w+=t.charCodeAt(i)>255?f:f*.6;return w}
 // 先記下固定的點、字和路牌佔的位置，新景點的字放到最不擠的地方
-function seat(){
+function seat(){still(seat0)}
+function seat0(){
  seats=[];
  shown.forEach(function(s){if(s.extra||s.far)return;var x=X(s.p[1]),y=Y(s.p[0]),w=wide(s.tag||s.n,20);seats.push([x-19,y-19,x+19,y+19]);
   if(s.up)seats.push([x+14-w,y-40,x+14,y-20]);else if(s.left)seats.push([x-27-w,y-11,x-21,y+12]);
-  else if(s.end&&tight(x))seats.push([s.end-140,y+s.dy-18,s.end,y+s.dy+28]);else if(s.dy&&!s.end)seats.push([x+(s.lx||6),y+s.dy-18,x+(s.lx||6)+Math.max(w,wide(s.n2||'',20)),y+s.dy+(s.n2?28:5)]);else seats.push([x+23,y-11,x+29+Math.max(w,wide(s.n2||'',20)),y+(s.n2?35:12)])});
+  else if(s.end)seats.push(tight()?[s.end-140,y+s.dy-18,s.end,y+s.dy+28]:[x-70,y+s.dy-18,x+70,y+s.dy+28]);else if(s.dy&&!s.end)seats.push([x+(s.lx||6),y+s.dy-18,x+(s.lx||6)+Math.max(w,wide(s.n2||'',20)),y+s.dy+(s.n2?28:5)]);else seats.push([x+23,y-11,x+29+Math.max(w,wide(s.n2||'',20)),y+(s.n2?35:12)])});
  if(mode==='rail')TAG.forEach(function(s){var x=X(s[2]),y=Y(s[1]),w=wide(s[0],14)/2+5;seats.push([x-w,y-10,x+w,y+10])});
  shown.forEach(function(s){if(s.extra||s.far){var x=X(s.p[1]),y=Y(s.p[0]);seats.push([x-14,y-14,x+14,y+14])}});
- shown.forEach(function(s){if(s.extra||s.far)s.lab=find(s,X(s.p[1]),Y(s.p[0]))});
+ shown.forEach(function(s){if(s.extra||s.far){var l=find(s,X(s.p[1]),Y(s.p[0]));s.lab=[l[0]-X(s.p[1]),l[1]-Y(s.p[0])]}});
 }
 function find(s,x,y){
  var w=wide(s.n,17),best=null;
  [[x+20,y+6],[x-20-w,y+6],[x-w/2,y+32],[x-w/2,y-20],[x-6,y+32],[x-w+6,y+32],[x-6,y-20],[x-w+6,y-20]].forEach(function(c,k){
   if(V.k<1.3)c[0]=Math.max(4,Math.min(396-w,c[0]));
-  var b=[c[0],c[1]-15,c[0]+w,c[1]+4],v=k*3+(b[1]<2||b[3]>H-3?4000:0);
+  var b=[c[0],c[1]-15,c[0]+w,c[1]+4],v=k*3+(b[1]<2||b[3]>FULL*V.k-3?4000:0);
   seats.forEach(function(q){v+=Math.max(0,Math.min(b[2],q[2])-Math.max(b[0],q[0]))*Math.max(0,Math.min(b[3],q[3])-Math.max(b[1],q[1]))});
   if(!best||v<best[0])best=[v,c,b];
  });
@@ -275,42 +278,55 @@ function find(s,x,y){
 }
 function place(s,x,y,o,cls){
  if(!seats)seat();
- var t={x:s.lab[0],y:s.lab[1],'font-size':17};if(cls)t['class']='bad2';S('text',t,o,s.n);
+ var t={x:x+s.lab[0],y:y+s.lab[1],'font-size':17};if(cls)t['class']='bad2';S('text',t,o,s.n);
 }
 function label(s,x,y,o,cls,go){
  if(s.extra||s.far)return place(s,x,y,o,cls);
  var t={'font-size':20};
  if(s.up){t.x=x+14;t.y=y-22;t['text-anchor']='end'}
  else if(s.left){t.x=x-21;t.y=y+7;t['text-anchor']='end'}
- else if(s.dy&&(!s.end||tight(x))){t.x=s.end||x+(s.lx||6);t.y=y+s.dy;t['text-anchor']=s.end?'end':'start'}
+ else if(s.dy){t.x=!s.end?x+(s.lx||6):tight()?s.end-V.x:x;t.y=y+s.dy;t['text-anchor']=!s.end?'start':tight()?'end':'middle'}
  else{t.x=x+(go?29:23);t.y=y+7}
  if(cls)t['class']=cls;
  S('text',t,o,s.tag||s.n);if(s.n2){t.y+=23;S('text',t,o,s.n2)}
 }
 // 每條路都標號碼：短的路先排，避開景點和字；放大後會標更多個
+var tags=null,tagKey='';
 function shields(g,way){
- if(!seats)seat();
+ var key=[V.k.toFixed(2),day,mode,open,last.time,hwSig,shown.map(function(s){return s.n}).join()].join('|');
+ // 兩指縮放的途中先沿用舊位置，停下來才重排
+ if(!tags||key!==tagKey&&!(pinch&&tags)){tags=still(function(){return spots(way)});tagKey=key}
+ tags.forEach(function(z){
+  var p=pt(z.r,z.i),x=X(p[1])+(p[2]||0),y=Y(p[0]),w=z.w;if(x<-30||x>430||y<-15||y>H+15)return;
+  var o=S('g',z.f?{'class':'faint'}:{},g);
+  S('rect',{x:x-w/2,y:y-10.5,width:w,height:21,rx:6,fill:HW[z.r]?'#0a7a3c':'#0b2350',stroke:'#fff','stroke-width':1.5},o);S('text',{x:x,y:y+5,'class':'sh'},o,z.t);
+ });
+}
+function spots(way){
+ var out=[],W=400*V.k,T=FULL*V.k,step=Math.max(4,3*V.k);
+ if(!seats)seat0();
  Object.keys(ROADS).map(function(r){
   var P=ROADS[r].map(function(n){return [X(n[2])+(n[3]||0),Y(n[1])]}),c=[],run=0;
-  for(var j=1;j<P.length;j++){var a=P[j-1],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/4));
-   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<380&&y>14&&y<H-13)c.push([x,y,run+L*t/m,ROADS[r][j-1][0]+(ROADS[r][j][0]-ROADS[r][j-1][0])*t/m])}run+=L}
+  for(var j=1;j<P.length;j++){var a=P[j-1],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/step));
+   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<W-20&&y>14&&y<T-13)c.push([x,y,run+L*t/m,ROADS[r][j-1][0]+(ROADS[r][j][0]-ROADS[r][j-1][0])*t/m])}run+=L}
   return [r,c];
  }).filter(function(q){return q[1].length}).sort(function(a,b){return a[1].length-b[1].length}).forEach(function(q){
-  var name=q[0]==='shin'?'475':HW[q[0]]&&HW[q[0]].g?'名高速':q[0],w=HW[q[0]]&&HW[q[0]].g?52:name.length*9+12,put=[],c=q[1],mid=(c[0][2]+c[c.length-1][2])/2;
-  for(var n=0;n<12;n++){
+  var r=q[0],hg=HW[r]&&HW[r].g,name=r==='shin'?'475':hg?'名高速':r,w=hg?52:name.length*9+12,put=[],c=q[1],mid=(c[0][2]+c[c.length-1][2])/2;
+  for(var n=0;n<40;n++){
    var best=null;
    c.forEach(function(p){
-    if(put.some(function(z){return Math.abs(z[2]-p[2])<105}))return;
+    if(put.some(function(z){return Math.abs(z[2]-p[2])<(V.k>2?150:105)}))return;
     var b=[p[0]-w/2-2,p[1]-12,p[0]+w/2+2,p[1]+12],v=0;
-    seats.forEach(function(z){v+=Math.max(0,Math.min(b[2],z[2])-Math.max(b[0],z[0]))*Math.max(0,Math.min(b[3],z[3])-Math.max(b[1],z[1]))});
-    if(n&&v>240)return;if((name==='475'||/^(E1|E23|N.)$/.test(q[0]))&&v>200)return;
+    seats.forEach(function(z){var d=Math.min(b[2],z[2])-Math.max(b[0],z[0]);if(d>0)v+=d*Math.max(0,Math.min(b[3],z[3])-Math.max(b[1],z[1]))});
+    if(n&&v>240)return;if((name==='475'||/^(E1|E23|N.)$/.test(r))&&v>200)return;
     v+=Math.abs(p[2]-mid)*.02;if(!best||v<best[0])best=[v,p,b];
    });
    if(!best)break;put.push(best[1]);seats.push(best[2]);
-   var p=best[1],o=S('g',way&&!way.some(function(z){return z[0]===q[0]&&p[3]>=z[1]-.05&&p[3]<=z[2]+.05})?{'class':HW[q[0]]&&open===null?'':'faint'}:{},g);
-   S('rect',{x:p[0]-w/2,y:p[1]-10.5,width:w,height:21,rx:6,fill:HW[q[0]]?'#0a7a3c':'#0b2350',stroke:'#fff','stroke-width':1.5},o);S('text',{x:p[0],y:p[1]+5,'class':'sh'},o,name);
+   var i=best[1][3];
+   out.push({r:r,i:i,w:w,t:name,f:way&&!way.some(function(z){return z[0]===r&&i>=z[1]-.05&&i<=z[2]+.05})&&!(HW[r]&&open===null)});
   }
  });
+ return out;
 }
 function drawRail(d,g){
  var k=d.kintetsu,bad=k==='stop'||k==='delay';
@@ -438,7 +454,7 @@ function judge(s,d){
  if(!hit.length)return {k:'go',t:wait?'一般道路可走':'沒封路',col:GO,mark:'v',on:hit,way:usual.q,wait:wait};
  if(hit.every(soft))return {k:'ask',t:'要確認',col:ASK,mark:'?',on:hit,way:usual.q,wait:wait};
  var go=route(from,s.at,all.concat(un));
- if(go&&go.q.length){var far=go.km>usual.km*1.6;return {k:'turn',t:far?'要繞很遠':'要繞路',col:TURN,mark:'繞',on:hit,go:{name:names(go.q),far:far},way:go.q,wait:wait}}
+ if(go&&go.q.length){var far=go.km>usual.km*1.6;return {k:'turn',t:far?'繞很遠可到':'繞路可到',col:TURN,mark:'繞',on:hit,go:{name:names(go.q),far:far},way:go.q,wait:wait}}
  var may=un.length&&route(from,s.at,all);
  if(may&&may.q.length)return {k:'hw',t:'要看高速',col:ASK,mark:'?',on:hit,way:may.q,wait:true};
  return {k:'no',t:'去不了',col:NO,mark:'x',on:hit,way:usual.q};
@@ -640,7 +656,7 @@ $('map').addEventListener('click',function(e){
  say(s.n,w||s.own?'':'電車不方便',NA,L,'',w&&w[1]);
 });
 // 放大、縮小、拖曳
-var moved=0,due=false;
+var moved=0,due=false,pinch=false;
 // 放大後可以把地圖下緣往上拉，方便看名古屋附近
 function low(){return V.k>1.01?FULL*V.k-H*.55:Math.max(0,FULL-H)}
 function view(k,x,y,h){
@@ -663,7 +679,7 @@ $('fit').onclick=function(){view(1,0,0,FULL)};
  var m=$('map'),g=null,NP={passive:false};
  function two(e){var a=spot(e.touches[0]),b=spot(e.touches[1]);return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}
  m.addEventListener('touchstart',function(e){
-  if(e.touches.length===2){e.preventDefault();var t=two(e);g={t:2,d:t.d,k:V.k,w:[(V.x+t.c[0])/V.k,(V.y+t.c[1])/V.k]}}
+  if(e.touches.length===2){e.preventDefault();pinch=true;var t=two(e);g={t:2,d:t.d,k:V.k,w:[(V.x+t.c[0])/V.k,(V.y+t.c[1])/V.k]}}
   else if(e.touches.length===1&&V.k>1.01)g={t:1,s:spot(e.touches[0]),x:V.x,y:V.y};
   else g=null;
  },NP);
@@ -677,7 +693,7 @@ $('fit').onclick=function(){view(1,0,0,FULL)};
    g.go=1;e.preventDefault();if(Math.hypot(dx,dy)>5)moved=Date.now();view(V.k,g.x-dx,g.y-dy);
   }
  },NP);
- m.addEventListener('touchend',function(e){g=e.touches.length===1&&V.k>1.01?{t:1,s:spot(e.touches[0]),x:V.x,y:V.y}:null});
+ m.addEventListener('touchend',function(e){if(pinch&&e.touches.length<2){pinch=false;if(last)paint()}g=e.touches.length===1&&V.k>1.01?{t:1,s:spot(e.touches[0]),x:V.x,y:V.y}:null});
  m.addEventListener('gesturestart',function(e){e.preventDefault()});
  m.addEventListener('wheel',function(e){if(!e.ctrlKey&&V.k<1.01)return;e.preventDefault();var c=spot(e);zoomAt(Math.exp(-e.deltaY/300),c[0],c[1])},NP);
  m.addEventListener('mousedown',function(e){if(V.k>1.01)g={t:3,s:spot(e),x:V.x,y:V.y}});
