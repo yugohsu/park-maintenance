@@ -3,15 +3,17 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e9f1ff;color:#0b2350;font:800 18px/1.4 "PingFang TC","Noto Sans TC",sans-serif;color-scheme:light}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0b3d91;color:#fff;padding:10px 14px}
-#time{font-size:24px;line-height:1.2}#ago{display:block;font-size:18px;color:#ffd21f}
+header{display:flex;gap:12px;background:#0b3d91;color:#fff;padding:0 14px 8px;font-size:19px;line-height:1.3}
+#ago{color:#ffd21f}
 button{min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#ffd21f;color:#0b2350;font:inherit;font-size:23px;box-shadow:0 4px 0 #c99a00}
 button:disabled{opacity:.55}
 #top{display:flex;gap:8px;margin:0;padding:10px 12px 0;padding-top:calc(10px + env(safe-area-inset-top));background:#0b3d91}
 #top a{flex:1;box-sizing:border-box;padding:12px 0;border-radius:14px;background:#fff;color:#0b3d91;text-align:center;text-decoration:none;font:800 25px/32px "PingFang TC","Noto Sans TC",sans-serif;letter-spacing:0}
 #top a.on{background:#ffd21f;color:#0b2350}
-#mode{display:flex;gap:8px;padding:10px 12px;background:#0b3d91}
-#mode button{flex:1;padding:0 4px;background:#fff;color:#0b3d91;box-shadow:none;font-size:21px}
+#bar{display:flex;gap:14px;padding:10px 12px;background:#0b3d91}
+#mode{flex:1;display:flex;gap:6px}
+#go{min-height:48px;padding:0 14px;font-size:20px}
+#mode button{flex:1;min-height:48px;padding:0 2px;background:#fff;color:#0b3d91;box-shadow:none;font-size:19px;white-space:nowrap}
 #mode button[aria-checked=true]{background:#ffd21f;color:#0b2350}
 #mode button[aria-checked=true]::before{content:"✓ "}
 .ask{fill:none;stroke:#f2a900;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
@@ -23,8 +25,9 @@ button:disabled{opacity:.55}
 #days button{flex:1;min-height:46px;padding:0;background:#fff;color:#0b3d91;box-shadow:none;font-size:19px;border-radius:12px}
 #days button[aria-checked=true]{background:#ffd21f;color:#0b2350}
 #day{display:none;max-width:560px;margin:0 auto;padding:10px 14px 0;font-size:20px;line-height:1.35}
-#day b{display:inline-block;margin:4px 8px 4px 0;padding:3px 13px;border-radius:20px;color:#fff;font-size:19px}
-#day button{display:block;width:100%;min-height:48px;margin-top:6px;background:#0b3d91;color:#fff;box-shadow:none;font-size:20px}
+#day b{display:inline-block;margin:3px 6px 3px 0;padding:3px 11px;border-radius:20px;color:#fff;font-size:18px}
+#day a{display:inline-block;margin:3px 0;padding:3px 11px;border-radius:20px;background:#ffd21f;color:#0b2350;font-size:18px;text-decoration:underline}
+#drive{display:none;width:calc(100% - 28px);max-width:532px;margin:4px auto 8px;background:#0b3d91;color:#fff;box-shadow:none}
 #warn{display:none;background:#ffd21f;padding:12px 14px;font-size:20px}
 svg{display:block;width:100%;max-width:560px;margin:0 auto}
 svg text{font-weight:800;fill:#0b2350;paint-order:stroke;stroke:#e9f1ff;stroke-width:5px;stroke-linejoin:round}
@@ -46,8 +49,8 @@ svg .sh{fill:#fff;stroke:none;font-size:14px;text-anchor:middle}
 #hw a{display:block;margin-bottom:10px;padding:13px;border-radius:14px;background:#0b3d91;color:#fff;text-align:center;text-decoration:none;font-size:21px}
 #hw p{margin:0;text-align:center;font-size:18px}#hw p b{color:#e0102c}
 #wrap{position:relative;max-width:560px;margin:0 auto;overflow:hidden}
-#zoom{position:absolute;right:8px;top:54%;display:flex;flex-direction:column;gap:8px}
-#zoom button{width:54px;min-height:54px;padding:0;font-size:32px;line-height:1;box-shadow:0 2px 6px #0b235055}
+#zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:8px}
+#zoom button{width:50px;min-height:50px;padding:0;font-size:32px;line-height:1;box-shadow:0 2px 6px #0b235055}
 #zoom #fit{font-size:18px;background:#0b3d91;color:#fff;display:none}
 small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
 #add{display:block;width:calc(100% - 28px);max-width:532px;margin:4px auto 8px}
@@ -69,13 +72,14 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=18" target="_self">看樂園</a><a href="../flight/?v=18" target="_self">找機票</a></nav>
-<header><div id="time"><span id="t">讀取中</span><span id="ago"></span></div><button id="go" type="button">更新</button></header>
-<div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=19" target="_self">看樂園</a><a href="../flight/?v=19" target="_self">找機票</a></nav>
+<div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
+<header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
 <div id="warn"></div>
 <div id="day"></div>
 <div id="wrap"><svg id="map" viewBox="0 0 400 755" role="img" aria-label="岐阜道路地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大">＋</button><button type="button" id="zout" aria-label="縮小">－</button><button type="button" id="fit">全圖</button></div></div>
+<button id="drive" type="button">整天路線給司機看</button>
 <button id="add" type="button">加景點</button>
 <div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button></div>
 <div id="key"></div>
@@ -142,7 +146,7 @@ try{var sm=localStorage.getItem('road-mode');if(/^(bus|car|rail)$/.test(sm||''))
 function soft(c){return mode==='car'&&/大型/.test((c.detail||{}).kind||'')}
 var $=function(i){return document.getElementById(i)},last=null;
 // 目前看的範圍：k 是放大倍數
-var V={k:1,x:0,y:0};
+var V={k:1,x:0,y:0},FULL=755,H=FULL;
 function X(lon){return (18+(lon-136.4)*298)*V.k-V.x}
 function Y(lat){return (24+(36.72-lat)*368)*V.k-V.y}
 function S(t,a,p,x){var e=document.createElementNS('http://www.w3.org/2000/svg',t);for(var k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
@@ -168,7 +172,7 @@ function pick(m){
  if(rail)links($('links'),['jr','nb','ao','kt']);
  key(rail?[['停駛','background:#e0102c'],['正常','background:#2f6fe0'+LINE],['要點開看','background:#ffd21f'],['電車不方便','background:#8b97ad']]
   :[['沒封路','background:#14935a'],['要繞路','background:#e87400'],['去不了','background:#e0102c']].concat(m==='car'?[['要確認','background:#ffd21f']]:[]));
- dayBar();if(last)draw(last);
+ dayBar();if(last){draw(last);focus()}
 }
 document.querySelectorAll('#mode button').forEach(function(b){b.addEventListener('click',function(){pick(b.dataset.m)})});
 var seats=null;
@@ -189,7 +193,7 @@ function find(s,x,y){
  var w=wide(s.n,17),best=null;
  [[x+20,y+6],[x-20-w,y+6],[x-w/2,y+32],[x-w/2,y-20],[x-6,y+32],[x-w+6,y+32],[x-6,y-20],[x-w+6,y-20]].forEach(function(c,k){
   if(V.k<1.3)c[0]=Math.max(4,Math.min(396-w,c[0]));
-  var b=[c[0],c[1]-15,c[0]+w,c[1]+4],v=k*3+(b[1]<2||b[3]>752?4000:0);
+  var b=[c[0],c[1]-15,c[0]+w,c[1]+4],v=k*3+(b[1]<2||b[3]>H-3?4000:0);
   seats.forEach(function(q){v+=Math.max(0,Math.min(b[2],q[2])-Math.max(b[0],q[0]))*Math.max(0,Math.min(b[3],q[3])-Math.max(b[1],q[1]))});
   if(!best||v<best[0])best=[v,c,b];
  });
@@ -215,7 +219,7 @@ function shields(g,way){
  Object.keys(ROADS).map(function(r){
   var P=ROADS[r].map(function(n){return [X(n[2]),Y(n[1])]}),c=[],run=0;
   for(var j=1;j<P.length;j++){var a=P[j-1],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/4));
-   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<380&&y>14&&y<742)c.push([x,y,run+L*t/m])}run+=L}
+   for(var t=0;t<m;t++){var x=a[0]+(b[0]-a[0])*t/m,y=a[1]+(b[1]-a[1])*t/m;if(x>20&&x<380&&y>14&&y<H-13)c.push([x,y,run+L*t/m])}run+=L}
   return [r,c];
  }).filter(function(q){return q[1].length}).sort(function(a,b){return a[1].length-b[1].length}).forEach(function(q){
   var name=q[0]==='shin'?'475':q[0],w=name.length*9+12,put=[],c=q[1],mid=(c[0][2]+c[c.length-1][2])/2;
@@ -294,11 +298,17 @@ function all(){return (onDay()?plan(last):SPOTS).concat(PRE.filter(function(s){r
 var shown=[],open=null;
 // 每天的行程（1/3 團和 1/17 團走法相同）
 var TRIP=[['名古屋東急飯店','牧歌之里','合掌村','高山東急飯店'],['高山東急飯店','庄川峽遊船','高山東急飯店'],['高山東急飯店','新穗高','高山東急飯店','名古屋東急飯店'],['名古屋東急飯店','長島樂園','名古屋東急飯店'],['名古屋東急飯店','樂高樂園']];
-var JST=new Date(Date.now()+9*3600000),TD=JST.toISOString().slice(0,10);
-var DATES=TD<='2027-01-08'?['01-04','01-05','01-06','01-07','01-08']:['01-18','01-19','01-20','01-21','01-22'];
+var DATES;
 // 晚上六點後先看隔天；行程還很久就看全部
-var day=(function(){var t=new Date(JST.getTime()+6*3600000).toISOString().slice(0,10),i=DATES.indexOf(t.slice(5));return i>=0&&t.slice(0,4)==='2027'?i:-1})();
-if(day<0&&TD==='2027-01-02'||day<0&&TD==='2027-01-03'||day<0&&TD==='2027-01-17')day=0;
+function autoDay(){
+ var iso=function(h){return new Date(Date.now()+(9+h)*3600000).toISOString().slice(0,10)},d=iso(0),t=iso(6);
+ DATES=d<='2027-01-08'?['01-04','01-05','01-06','01-07','01-08']:['01-18','01-19','01-20','01-21','01-22'];
+ if(/^2027-01-(02|03|17)$/.test(d))return 0;
+ return t.slice(0,4)==='2027'?DATES.indexOf(t.slice(5)):-1;
+}
+var auto=autoDay(),day=auto;
+// 頁面一直開著時，日期到了自動換
+function newDay(){var a=autoDay();if(a===auto)return;auto=day=a;open=null;$('box').style.display='none';dayBar();if(last){draw(last);focus()}}
 function short(n){return n.replace('東急飯店','')}
 function md(i){return (+DATES[i].slice(0,2))+'/'+(+DATES[i].slice(3))}
 function onDay(){return day>=0&&mode!=='rail'}
@@ -431,27 +441,29 @@ function dayBar(){
 }
 // 選了日期：地圖自動放大到當天的範圍
 function focus(){
- if(!onDay())return view(1,0,0);
+ if(!onDay())return view(1,0,0,FULL);
  var k=V.k,ox=V.x,oy=V.y,P=[];V.k=1;V.x=V.y=0;
  shown.forEach(function(s,i){if(s.far||s.extra&&s.day!==day)return;P.push(s.p);if(s.step&&jd(i).k!=='no')jd(i).way.forEach(function(q){P.push(pt(q[0],q[1]),pt(q[0],q[2]))})});
  var x=P.map(function(p){return X(p[1])}),y=P.map(function(p){return Y(p[0])}),a=Math.min.apply(null,x),b=Math.max.apply(null,x),c=Math.min.apply(null,y),e=Math.max.apply(null,y);
  V.k=k;V.x=ox;V.y=oy;
  // 左右留位置給景點的字
- var l=shown.some(function(s){return s.step&&s.left})?150:60,r=shown.some(function(s,i){return !s.extra&&!s.left&&!s.end&&!s.up})?195:50;
+ var l=shown.some(function(s){return s.step&&s.left})?150:60,r=shown.some(function(s,i){return !s.extra&&!s.left&&!s.end&&!s.up})?195:70;
  var n=Math.max(1,Math.min(3,(400-l-r)/Math.max(1,b-a),430/Math.max(1,e-c)));
- if(n<1.15)return view(1,0,0);
- view(n,a*n-l,c*n-60);
+ if(n<1.15)return view(1,0,0,Math.min(FULL,Math.max(360,e+50)));
+ var top=r>100?195:60;view(n,a*n-l,c*n-top,Math.min(FULL,Math.max(360,(e-c)*n+top+65)));
 }
+$('drive').addEventListener('click',function(){dayDriver()});
+function tiny(n){return short(n).replace(/遊船|樂園/,'')}
 function dayInfo(){
- var b=$('day');b.replaceChildren();b.style.display=onDay()?'block':'none';if(!onDay())return;
- var bad=0;b.append(md(day)+' '+TRIP[day].map(short).join('→'));b.appendChild(document.createElement('br'));
+ var b=$('day');b.replaceChildren();b.style.display=onDay()?'block':'none';$('drive').style.display=onDay()&&last.ok?'block':'none';if(!onDay())return;
+ var bad=0,T=TRIP[day];b.append(md(day)+' '+T.map(tiny).join('→'));b.appendChild(document.createElement('br'));
  function pill(t,c){var p=document.createElement('b');p.textContent=t;p.style.background=c;b.appendChild(p)}
- shown.forEach(function(s,i){if(!s.step)return;var j=jd(i);if(j.k!=='go'){bad++;pill(short(s.n)+' '+j.t,j.col)}});
- if(!bad)pill('現在全程沒封路',GO);
+ shown.forEach(function(s,i){if(!s.step)return;var j=jd(i);if(j.k!=='go'){bad++;pill((j.k!=='no'&&/東急/.test(s.n)?tiny(org(s))+'→':'')+tiny(s.n)+' '+j.t,j.col)}});
+ if(!bad)pill('一般道路沒封路',GO);
  // 中間的點去不了時，看能不能直接到當天的終點
- else{var T=TRIP[day],a=find1(T[0]),z=find1(T[T.length-1]);
-  if(a!==z&&T.length>2&&last.ok){var r=route(a.at||HOME,z.at||HOME,LONG);if(!last.closed.some(function(c){return !soft(c)&&r.q.some(function(q){return blocks(c,q)})}))pill('直接到'+short(z.n)+' 沒封路（'+names(r.q)+'）',GO)}}
- if(last.ok){var k=document.createElement('button');k.type='button';k.textContent='整天路線給司機看';k.onclick=function(){dayDriver()};b.appendChild(k)}
+ else{var a=find1(T[0]),z=find1(T[T.length-1]);
+  if(a!==z&&T.length>2&&last.ok){var r=route(a.at||HOME,z.at||HOME,LONG);if(!last.closed.some(function(c){return !soft(c)&&r.q.some(function(q){return blocks(c,q)})}))pill('直達'+short(z.n)+' 沒封路',GO)}}
+ var w=document.createElement('a');w.href=day<3?'https://roadway.yahoo.co.jp/traffic/road/1045011/list':'https://roadway.yahoo.co.jp/traffic/pref/24/list';w.textContent='高速要另外看';b.appendChild(w);
 }
 function legs(s,w){
  var L=[],at=JP[org(s)]||org(s),to=JP[s.n]||s.n;
@@ -500,8 +512,9 @@ $('map').addEventListener('click',function(e){
 // 放大、縮小、拖曳
 var moved=0,due=false;
 // 放大後可以把地圖下緣往上拉，方便看名古屋附近
-function low(){return V.k>1.01?755*V.k-420:0}
-function view(k,x,y){
+function low(){return V.k>1.01?FULL*V.k-H*.55:Math.max(0,FULL-H)}
+function view(k,x,y,h){
+ if(h){H=h;$('map').setAttribute('viewBox','0 0 400 '+Math.round(h))}
  V.k=Math.max(1,Math.min(6,k));V.x=Math.max(0,Math.min(400*(V.k-1),x));V.y=Math.max(0,Math.min(low(),y));
  $('fit').style.display=V.k>1.01?'block':'none';
  if(!due){due=true;requestAnimationFrame(function(){due=false;paint()})}
@@ -510,12 +523,12 @@ function zoomAt(f,cx,cy){var k=Math.max(1,Math.min(6,V.k*f)),r=k/V.k;view(k,(V.x
 function spot(t){var r=$('map').getBoundingClientRect(),u=400/r.width;return [(t.clientX-r.left)*u,(t.clientY-r.top)*u]}
 // 按鈕放大時，以目前畫面看得到的地圖中間為準；選了景點就以景點為準
 function center(){
- if(open!==null&&shown[open]){var p=shown[open].p;return [Math.max(0,Math.min(400,X(p[1]))),Math.max(0,Math.min(755,Y(p[0])))]}
+ if(open!==null&&shown[open]){var p=shown[open].p;return [Math.max(0,Math.min(400,X(p[1]))),Math.max(0,Math.min(H,Y(p[0])))]}
  var r=$('map').getBoundingClientRect(),u=400/r.width;return [200,(Math.max(0,-r.top)+Math.min(r.height,innerHeight-r.top))/2*u];
 }
 $('zin').onclick=function(){var c=center();zoomAt(1.6,c[0],c[1])};
 $('zout').onclick=function(){var c=center();zoomAt(1/1.6,c[0],c[1])};
-$('fit').onclick=function(){view(1,0,0)};
+$('fit').onclick=function(){view(1,0,0,FULL)};
 (function(){
  var m=$('map'),g=null,NP={passive:false};
  function two(e){var a=spot(e.touches[0]),b=spot(e.touches[1]);return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}
@@ -607,9 +620,9 @@ async function load(){
 }
 $('go').addEventListener('click',load);
 pick(mode);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){newDay();load()}});
 setInterval(function(){if(!document.hidden)load()},75000);
-setInterval(tick,10000);
+setInterval(function(){tick();newDay()},10000);
 load();
 }
 </script></body></html>
