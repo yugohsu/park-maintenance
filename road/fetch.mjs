@@ -102,7 +102,27 @@ async function getPage(url) {
   return '';
 }
 
+// 近鐵名古屋線（往長島）。官方允許私人使用；只存自己判斷的結果，不存原文。
+// JR 東海、あおなみ線禁止轉用，所以不抓，網頁上只放官方連結。
+function kintetsuState(html) {
+  const t = (html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, '').replace(/\s+/g, '').normalize('NFKC');
+  const end = t.indexOf('近鉄列車運行情報について');
+  if (end < 0) return null;
+  const s = t.slice(0, end);
+  if (/遅れはございません|平常/.test(s)) return 'ok';
+  if (!/見合わせ|遅れ|運休/.test(s)) return null;
+  if (!/名古屋線/.test(s)) return 'ok';
+  return /見合わせ/.test(s) ? 'stop' : 'delay';
+}
+async function kintetsu() {
+  try {
+    const r = await fetch('https://www.kintetsu.jp/unkou/unkou.html', { signal: AbortSignal.timeout(20000) });
+    return r.ok ? kintetsuState(new TextDecoder('shift_jis').decode(await r.arrayBuffer())) : null;
+  } catch (e) { return null; }
+}
+
 async function build() {
+  const rail = kintetsu();
   const pages = await Promise.all(LISTS.map(l => getPage(BASE + l.file)));
   let closed = [], times = [], failed = 0;
   pages.forEach((html, i) => {
@@ -116,7 +136,7 @@ async function build() {
   details.forEach((html, i) => { closed[i].detail = parseDetail_(html); });
   times.sort();
   // 有任何一份清單沒讀到，地圖就不會顯示成「沒封路」
-  return { ok: failed === 0, time: times[0] || '', closed };
+  return { ok: failed === 0, time: times[0] || '', closed, kintetsu: await rail };
 }
 
 async function encrypt(obj) {
@@ -133,4 +153,4 @@ const data = await build();
 mkdirSync('road-out', { recursive: true });
 writeFileSync('road-out/data.json', JSON.stringify(await encrypt(data)));
 // 紀錄檔是公開的，只印有沒有讀到，不印路況內容
-console.log(data.ok ? '官方資料讀取成功' : '官方資料沒讀完整', data.time);
+console.log(data.ok ? '官方資料讀取成功' : '官方資料沒讀完整', data.time, data.kintetsu ? '近鐵讀取成功' : '近鐵沒讀到');
