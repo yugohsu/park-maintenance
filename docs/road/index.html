@@ -546,7 +546,7 @@ function hwBar(){
 }
 function ago(t){var m=Math.floor((Date.now()-t)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':'1 小時多前'}
 var hwR=null,pickA=null,sel=[];
-function hwOpen(r){hwR=r;pickA=null;sel=[];open=null;$('box').style.display='none';$('hwt').textContent='高速公路：'+HW[r].n;$('hwa').href=HW[r].url;$('hwa').textContent='打開 '+(r==='E1A'?'長島、鈴鹿方面':HW[r].n)+' 現況';$('ics').style.display='none';$('hws').style.display='block';$('hws').scrollTop=0}
+function hwOpen(r){hwR=r;pickA=null;sel=[];open=null;$('box').style.display='none';$('hwt').textContent='高速公路：'+HW[r].n+(r==='E67'?'，只看 高山～飛騨清見 這段':'');$('hwa').href=HW[r].url;$('hwa').textContent='打開 '+(r==='E1A'?'長島、鈴鹿方面':HW[r].n)+' 現況';$('ics').style.display='none';$('hws').style.display='block';$('hws').scrollTop=0}
 function hwSave(c){mark[hwR]={t:Date.now(),c:c};try{localStorage.setItem('road-hw',JSON.stringify(mark))}catch(e){}$('hws').style.display='none';if(last){draw(last);focus()}scrollTo(0,0)}
 function icList(){
  var l=$('icl'),ic=HW[hwR].ic,K=Object.keys(ic).map(Number).sort(function(a,b){return a-b});l.replaceChildren();
