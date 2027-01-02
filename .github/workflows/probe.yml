@@ -1,0 +1,16 @@
+name: probe
+on: {push: {branches: [road-probe2]}}
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -m 20 https://www.nagoya-expressway.or.jp/robots.txt | head; echo ---
+          curl -s -L -m 30 -o n.html -w '%{http_code} %{size_download}\n' https://www.nagoya-expressway.or.jp/
+          python3 - <<'P'
+          import re
+          h=open('n.html',encoding='utf8',errors='replace').read()
+          for m in re.finditer('重要なお知らせ|路面凍結',h): print(m.start())
+          i=h.find('重要なお知らせ');print(re.sub(r'\n\s*\n+','\n',h[max(0,i-700):i+1500]))
+          P
