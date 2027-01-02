@@ -90,7 +90,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=20" target="_self">看樂園</a><a href="../flight/?v=20" target="_self">找機票</a></nav>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=21" target="_self">看樂園</a><a href="../flight/?v=21" target="_self">找機票</a></nav>
 <div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
@@ -137,6 +137,19 @@ var HW={
  E1A:{n:'伊勢灣岸道、東名阪',jp:'伊勢湾岸道・東名阪道',url:'https://roadway.yahoo.co.jp/traffic/pref/24/list',ic:{0:'名港中央',1:'湾岸長島',2:'四日市',3:'鈴鹿'}}
 };
 var mark={};try{mark=JSON.parse(localStorage.getItem('road-hw')||'{}')}catch(e){mark={}}
+// 連結裡帶來的高速結果：h=分鐘數_E41.3.8_E67_E1A（數字是封路兩頭，沒寫就是沒封路）。比手機裡的新才採用
+function hwLink(){
+ var m=location.hash.match(/[#&]h=(\d+)((?:_[A-Z0-9]+(?:\.\d+\.\d+)*)+)/);if(!m)return false;
+ var t=m[1]*60000,ok=false;if(t>Date.now()+600000)return false;
+ m[2].slice(1).split('_').forEach(function(x){
+  var p=x.split('.'),r=p[0],c=[];if(!HW[r]||mark[r]&&mark[r].t>=t)return;
+  for(var i=1;i+1<p.length;i+=2){var a=+p[i],b=+p[i+1];if(!HW[r].ic[a]||!HW[r].ic[b]||a>=b)return;c.push([a,b])}
+  mark[r]={t:t,c:c};ok=true;
+ });
+ if(ok)try{localStorage.setItem('road-hw',JSON.stringify(mark))}catch(e){}
+ return ok;
+}
+hwLink();
 function hwState(r){var m=mark[r];return m&&Date.now()-m.t<7200000?m:null}
 function hwClosed(){return [].concat.apply([],Object.keys(HW).map(function(r){var m=hwState(r);return m?m.c.map(function(x){return {road:r,a:x[0],b:x[1],hw:1,section:HW[r].ic[x[0]]+'IC～'+HW[r].ic[x[1]]+'IC',detail:{kind:'通行止'}}}):[]}))}
 function whole(r){var n=ROADS[r];return {road:r,a:n[0][0],b:n[n.length-1][0]}}
@@ -672,7 +685,7 @@ $('box').addEventListener('click',function(e){if(e.target.closest('a'))return;th
 var PUB={"kty":"EC","crv":"P-256","x":"Q-0hyOALB30Kooqc_LrTqqCMlCF594JYthFJbibribU","y":"xfPDhHRoNwAA5bP7H3-Wt8Ixbk4pPW3QpWh47fVQ25w"};
 var REPO='yugohsu/park-maintenance',busy=false,failed=false;
 function secret(){
- var k=location.hash.replace('#k=','').replace('#','');
+ var k=(location.hash.match(/[#&]k=([^&]+)/)||[])[1]||'';
  try{if(k)localStorage.setItem('road-key',k);else k=localStorage.getItem('road-key')}catch(e){}
  return k;
 }
@@ -703,6 +716,7 @@ async function load(){
  busy=false;$('go').disabled=false;
 }
 $('go').addEventListener('click',load);
+addEventListener('hashchange',function(){if(hwLink()&&last){$('hws').style.display='none';draw(last);focus()}load()});
 pick(mode);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){newDay();load()}});
 setInterval(function(){if(!document.hidden)load()},75000);
