@@ -1,6 +1,7 @@
 // 岐阜路況：抓國土交通省「道路情報提供システム」，加密後寫成 road-out/data.json
 // 官方資料只允許私人使用，所以公開的檔案是加密的，只有私人連結能打開。
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const PUBLIC_KEY = {"kty":"EC","crv":"P-256","x":"Q-0hyOALB30Kooqc_LrTqqCMlCF594JYthFJbibribU","y":"xfPDhHRoNwAA5bP7H3-Wt8Ixbk4pPW3QpWh47fVQ25w"};
 
@@ -155,3 +156,25 @@ mkdirSync('road-out', { recursive: true });
 writeFileSync('road-out/data.json', JSON.stringify(await encrypt(data)));
 // 紀錄檔是公開的，只印有沒有讀到，不印路況內容
 console.log(data.ok ? '官方資料讀取成功' : '官方資料沒讀完整', data.time, data.kintetsu ? '近鐵讀取成功' : '近鐵沒讀到');
+
+// 每 10 分鐘比對一次，行程會走的路有變化就留下 road-out/notify，由排程寄信通知。
+// 公開的 state.json 只有比對用的代碼，不含路況內容。
+export function compare(data, old, now) {
+  const roads = ['156', '158', '41', '471', 'shin', '22', '23', '1', '359'];
+  const code = createHash('sha256').update(JSON.stringify(data.closed.filter(c => roads.includes(c.road))
+    .map(c => [c.road, c.section, (c.detail || {}).kind || '']).sort())).digest('hex');
+  // 沒讀完整，或有一段沒讀到是哪種規制，就不比對，以免誤報
+  if (!data.ok || data.closed.some(c => !c.detail || !c.detail.kind)) return { state: old, notify: '' };
+  if (!old || !old.sent) return { state: { sent: code, last: code, at: now }, notify: 'start' };
+  if (now - old.at < 590) return { state: { ...old, last: code }, notify: '' };
+  // 連續兩次讀到一樣的新狀況才通知
+  if (code !== old.sent && code === old.last) return { state: { sent: code, last: code, at: now }, notify: 'change' };
+  return { state: { ...old, last: code, at: code === old.sent ? now : old.at }, notify: '' };
+}
+let old = null;
+try { old = JSON.parse(readFileSync('road-out/state.json', 'utf8')); } catch (e) { /* 第一次 */ }
+const r = compare(data, old, Math.floor(Date.now() / 1000));
+writeFileSync('road-out/state.json', JSON.stringify(r.state || {}));
+if (existsSync('road-out/notify')) rmSync('road-out/notify');
+if (r.notify) writeFileSync('road-out/notify', r.notify);
+console.log('比對結果：' + (r.notify || '沒有變化'));
