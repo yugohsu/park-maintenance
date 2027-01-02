@@ -44,7 +44,7 @@ jobs:
             # 路況有變化：在通知用的 issue 留言，GitHub 會寄信
             if [ -f road-out/notify ] && grep -qx "$(date +%F)" road/active-dates.txt; then
               if [ "$(cat road-out/notify)" = start ]; then msg="通知已開啟"; else msg="路況有變化"; fi
-              gh issue comment 1 --body "@yugohsu ${msg}（日本時間 $(date '+%-m/%-d %H:%M')）。請打開網頁看：https://yugohsu.github.io/park-maintenance/road/?v=25" > /dev/null \
+              gh issue comment 1 --body "@yugohsu ${msg}（日本時間 $(date '+%-m/%-d %H:%M')）。請打開網頁看：https://yugohsu.github.io/park-maintenance/road/?v=26" > /dev/null \
                 && echo "已送出通知：$msg" || { echo "通知沒送出，下次再試"; cp road-out/state.old road-out/state.json; }
             fi
             # 資料放在獨立分支，只留最新一份，不會弄亂 main

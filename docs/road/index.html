@@ -93,8 +93,8 @@ small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c56
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
-<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=25" target="_self">看樂園</a><a href="../flight/?v=25" target="_self">找機票</a></nav>
-<div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div><button id="go" type="button">更新</button></div>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../?v=26" target="_self">看樂園</a><a href="../flight/?v=26" target="_self">找機票</a></nav>
+<div id="bar"><div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button></div><button id="go" type="button">更新</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
 <header id="time"><span id="t">讀取中</span><span id="ago"></span></header>
 <div id="warn"></div>
@@ -103,7 +103,7 @@ small{display:block;margin-top:28px;text-align:center;font-size:14px;color:#3c56
 <div id="wrap"><svg id="map" viewBox="0 0 400 755" role="img" aria-label="岐阜道路地圖"></svg><div id="zoom"><button type="button" id="zin" aria-label="放大">＋</button><button type="button" id="zout" aria-label="縮小">－</button><button type="button" id="fit">全圖</button></div></div>
 <button id="drive" type="button">整天路線給司機看</button>
 <button id="add" type="button">加景點</button>
-<div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button><small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本、名古屋高速道路公社 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。近鐵來源：近鉄列車運行情報。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small></div>
+<div id="sheet" role="dialog" aria-label="加景點"><h2>替代景點</h2><div id="pre"></div><h2>找其他景點</h2><form id="find"><input id="q" type="text" placeholder="例如 下呂温泉" aria-label="景點名稱" autocomplete="off"><button>找</button></form><div id="hits"></div><button id="done" type="button">完成</button><small>一般道路來源：國土交通省 道路情報提供システム。高速公路來源：NEXCO 中日本、名古屋高速道路公社 封路公告；中部縱貫道：中部地方整備局高山国道事務所ホームページ（https://www.cbr.mlit.go.jp/takayama/hidamichi/），已加工整理。地點：國土地理院。路線：© OpenStreetMap contributors。日本時間。自動更新，官方約 5～10 分鐘更新一次。</small></div>
 <div id="key"></div>
 <div id="links"></div>
 <div id="hws" role="dialog" aria-label="確認高速公路"><h2 id="hwt"></h2><p>1. 先看官方現況</p><a id="hwa"></a><a href="https://ihighway.jp/pcsite/map/?area=area05">看全區高速地圖（iHighway）</a><p>2. 有沒有看到 <b>通行止め</b>？</p><button class="big" id="hwok" type="button">沒有，可以走</button><button class="big no" id="hwno" type="button">有，封路了</button><div id="ics"><p id="ich"></p><div id="icl"></div><button class="big no" id="icd" type="button">完成</button></div><button class="big back" id="hwx" type="button">返回</button></div>
@@ -215,7 +215,7 @@ var RAIL={
  '長島樂園':['搭近鐵到桑名，再換巴士',['kt']]
 };
 var mode='bus';
-try{var sm=localStorage.getItem('road-mode');if(/^(bus|car|rail)$/.test(sm||''))mode=sm}catch(e){}
+try{var sm=localStorage.getItem('road-mode');if(/^(bus|car)$/.test(sm||''))mode=sm}catch(e){}
 // 汽車：官方只寫「大型車禁行」的路段，不能確定小車能不能走，所以標成要確認
 function soft(c){return mode==='car'&&/大型/.test((c.detail||{}).kind||'')}
 var $=function(i){return document.getElementById(i)},last=null;
