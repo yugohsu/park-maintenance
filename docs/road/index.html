@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>岐阜路況</title><base target="_blank">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9f1ff;color:#0b2350;font:800 18px/1.4 "PingFang TC","Noto Sans TC",sans-serif;color-scheme:light}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0b3d91;color:#fff;padding:10px 14px}
+#time{font-size:24px;line-height:1.2}#ago{display:block;font-size:18px;color:#ffd21f}
+button{min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#ffd21f;color:#0b2350;font:inherit;font-size:23px;box-shadow:0 4px 0 #c99a00}
+button:disabled{opacity:.55}
+#warn{display:none;background:#ffd21f;padding:12px 14px;font-size:20px}
+svg{display:block;width:100%;max-width:560px;margin:0 auto}
+svg text{font-weight:800;fill:#0b2350;paint-order:stroke;stroke:#e9f1ff;stroke-width:5px;stroke-linejoin:round}
+.road{fill:none;stroke:#2f6fe0;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.case{fill:none;stroke:#fff;stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
+.hw{fill:none;stroke:#8b97ad;stroke-width:5;stroke-dasharray:3 9;stroke-linecap:round}
+.shut{fill:none;stroke:#e0102c;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;animation:f 1s ease-in-out infinite alternate}
+@keyframes f{to{stroke:#ff8a98}}
+@media (prefers-reduced-motion:reduce){.shut{animation:none}}
+.bad{font-size:19px;fill:#e0102c!important}
+svg .sh{fill:#fff;stroke:none;font-size:13px;text-anchor:middle}
+.nodata .road{stroke:#8b97ad}
+[data-i]{cursor:pointer}
+#key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:8px 10px;font-size:17px}
+#key i{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-4px;margin-right:5px;border:3px solid #fff}
+#hw{display:block;max-width:532px;margin:6px 14px 10px;padding:13px;border-radius:14px;background:#0b3d91;color:#fff;text-align:center;text-decoration:none;font-size:22px}
+@media(min-width:560px){#hw{margin:6px auto 10px}}
+small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12px 24px}
+#box{position:fixed;left:10px;right:10px;bottom:10px;max-width:540px;margin:auto;background:#fff;border:3px solid #0b3d91;border-radius:18px;padding:14px 16px;font-size:20px;display:none;white-space:pre-line}
+</style></head><body>
+<header><div id="time"><span id="t">讀取中</span><span id="ago"></span></div><button id="go" type="button">更新</button></header>
+<div id="warn"></div>
+<svg id="map" viewBox="0 0 400 690" role="img" aria-label="岐阜道路地圖"></svg>
+<div id="key"><span><i style="background:#e0102c"></i>封路</span><span><i style="background:#ffd21f"></i>高速要確認</span><span><i style="background:#2f6fe0"></i>沒封路通報</span><span><i style="background:#0b2350"></i>出發點</span></div>
+<a id="hw" href="https://www.c-ihighway.jp/smp/">看高速公路（灰色虛線）</a>
+<small>來源：國土交通省 道路情報提供システム，日本時間。自動更新，官方約 5～10 分鐘更新一次。</small>
+<div id="box"></div>
+<script>
+{
+// 各路沿線座標 [號碼, 緯度, 經度]，號碼和 Code.gs 的 PLACES 相同
+var ROADS={
+ '156':[[0,35.545,136.91],[1,35.66,136.95],[2,35.75,136.965],[3,35.81,136.92],[4,35.88,136.87],[5,35.95,136.885],[5.4,35.995,136.905],[6,36.06,136.95],[6.5,36.16,136.915],[7,36.26,136.906],[8,36.42,136.93],[9,36.57,137.0]],
+ '41':[[-1,35.17,136.9],[0,35.44,137.02],[1,35.49,137.07],[2,35.545,137.12],[3,35.58,137.19],[4,35.66,137.16],[5,35.8,137.24],[6,35.88,137.21],[7,35.94,137.26],[8,36.05,137.27],[9,36.09,137.25],[10,36.14,137.255],[11,36.21,137.22],[12,36.245,137.19],[13,36.33,137.3]],
+ '158':[[1,36.06,136.95],[2,36.11,137.08],[3,36.14,137.255],[4,36.165,137.37],[5,36.19,137.55]],
+ '471':[[0,36.33,137.3],[1,36.285,137.42],[2,36.245,137.51],[3,36.19,137.55]],
+ '23':[[0,35.17,136.9],[1,35.03,136.9],[2,35.0,136.8],[3,35.035,136.71]],
+ shin:[[0,36.245,137.51],[1,36.3,137.575]]
+};
+var HWAY=[[35.2,136.84],[35.38,136.85],[35.545,136.865],[35.66,136.905],[35.75,136.915],[35.82,136.875],[35.88,136.83],[35.96,136.845],[36.05,136.905],[36.13,137.06],[36.19,137.03],[36.26,136.865],[36.42,136.885],[36.56,136.9]];
+// need：要通過的路段；hw：還要走高速；lx,an：名字放哪邊
+var SPOTS=[
+ {n:'庄川峽遊船',p:[36.57,137.0],need:[['156',7,9],['158',1,3]],hw:1},
+ {n:'合掌村',p:[36.26,136.906],need:[['156',0,7]],hw:1},
+ {n:'新穗高',p:[36.3,137.575],need:[['41',10,13],['471',0,2],['shin',0,1]],up:1},
+ {n:'高山東急飯店',n2:'飛驒之里・老街',p:[36.14,137.255],need:[['41',0,10]],dy:32},
+ {n:'牧歌之里',p:[35.995,136.905],need:[['156',0,5.4]],hw:1},
+ {n:'名古屋東急飯店',p:[35.17,136.9],base:1},
+ {n:'樂高樂園',p:[35.03,136.9],need:[['23',0,1]],hw:1},
+ {n:'長島樂園',p:[35.035,136.71],need:[['23',0,3]],hw:1,lx:-28,dy:-24}
+];
+var SHIELD=[['156',35.7,136.958],['41',35.72,137.195],['158',36.1,137.1],['471',36.3,137.38],['158',36.178,137.46],['41',36.285,137.245],['23',35.006,136.805]];
+var $=function(i){return document.getElementById(i)},last=null;
+function X(lon){return 22+(lon-136.68)/0.95*352}
+function Y(lat){return 26+(36.6-lat)/1.62*636}
+function S(t,a,p,x){var e=document.createElementNS('http://www.w3.org/2000/svg',t);for(var k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
+function pt(r,i){
+ var n=ROADS[r];
+ if(i<=n[0][0])return n[0].slice(1);
+ for(var j=1;j<n.length;j++)if(i<=n[j][0]){var a=n[j-1],b=n[j],t=(i-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+ return n[n.length-1].slice(1);
+}
+function path(list){return 'M'+list.map(function(p){return X(p[1]).toFixed(1)+' '+Y(p[0]).toFixed(1)}).join('L')}
+function part(r,a,b){return path([pt(r,a)].concat(ROADS[r].filter(function(n){return n[0]>a&&n[0]<b}).map(function(n){return n.slice(1)}),[pt(r,b)]))}
+// 起訖是同一個地名時，畫出前後各半段
+function span(c){return c.a===c.b?[c.a-.5,c.b+.5]:[c.a,c.b]}
+function blocks(c,q){var s=span(c);return c.road===q[0]&&Math.max(s[0],q[1])<Math.min(s[1],q[2])}
+function zh(c){
+ var d=c.detail||{},k=d.kind||'',w=d.cause||'',m=(d.period||'').match(/(\d{4})年(\d{2})月(\d{2})日/);
+ return (c.road==='shin'?'新穗高縣道':c.road+' 號')+(/大型/.test(k)?'：大型車禁行，大巴不能走':'：封路')
+  +'\n'+c.section+(w||m?'\n'+(/雪/.test(w)?'下雪':/損壊|崩/.test(w)?'道路崩塌':/工事/.test(w)?'施工':w)+(m?'　'+(+m[1])+'/'+(+m[2])+'/'+(+m[3])+' 起':''):'');
+}
+function say(t){$('box').textContent=t;$('box').style.display='block'}
+function draw(d){
+ last=d;var g=$('map');g.replaceChildren();g.setAttribute('class',d.ok?'':'nodata');
+ S('path',{d:path(HWAY),'class':'hw'},g);
+ Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'case'},g)});
+ Object.keys(ROADS).forEach(function(r){S('path',{d:path(ROADS[r].map(function(n){return n.slice(1)})),'class':'road'},g)});
+ d.closed.forEach(function(c,i){
+  var s=span(c),n=ROADS[c.road];
+  if(s[1]<=n[0][0]||s[0]>=n[n.length-1][0])return;
+  S('path',{d:part(c.road,s[0],s[1]),'class':'shut','data-i':i},g);
+ });
+ SHIELD.forEach(function(s){var x=X(s[2]),y=Y(s[1]),w=s[0].length*9+10;S('rect',{x:x-w/2,y:y-10,width:w,height:20,rx:6,fill:'#0b2350'},g);S('text',{x:x,y:y+4.6,'class':'sh'},g,s[0])});
+ SPOTS.forEach(function(s,i){
+  var x=X(s.p[1]),y=Y(s.p[0]),hit=s.need&&d.closed.some(function(c){return s.need.some(function(q){return blocks(c,q)})});
+  var col=!s.need?'#0b2350':hit?'#e0102c':!d.ok?'#8b97ad':s.hw?'#ffd21f':'#2f6fe0',o=S('g',{'data-s':i},g);
+  S('circle',{cx:x,cy:y,r:hit?17:14,fill:col,stroke:'#fff','stroke-width':4},o);
+  if(hit)S('path',{d:'M'+(x-6)+' '+(y-6)+'L'+(x+6)+' '+(y+6)+'M'+(x+6)+' '+(y-6)+'L'+(x-6)+' '+(y+6),stroke:'#fff','stroke-width':5,'stroke-linecap':'round'},o);
+  else if(s.hw&&d.ok)S('text',{x:x,y:y+6.5,'text-anchor':'middle','font-size':19,style:'stroke:none'},o,'?');
+  var t={'font-size':20};
+  if(s.up){t.x=x+14;t.y=y-22;t['text-anchor']='end'}
+  else if(s.dy){t.x=x+(s.lx||6);t.y=y+s.dy;t['text-anchor']='start'}
+  else{t.x=x+23;t.y=y+7}
+  if(hit)t['class']='bad';
+  S('text',t,o,s.n);
+  if(s.n2){t.y+=23;S('text',t,o,s.n2)}
+ });
+ $('t').textContent=d.time?d.time.slice(5).replace('-','/').replace('T',' '):'沒有資料';
+ tick();
+}
+// 顯示官方資料是幾分鐘前的
+function tick(){
+ if(!last)return;
+ var m=last.time?Math.max(0,Math.floor((Date.now()-new Date(last.time+':00+09:00'))/60000)):null;
+ $('ago').textContent=m===null?'':m<1?'剛剛':m<120?m+' 分鐘前':'超過 2 小時前';
+ warn(failed?'剛才沒連上，這是上一次的資料':!last.ok?'官方資料沒讀完整，灰色的路不確定':m>30?'資料超過 30 分鐘沒更新':'');
+}
+function warn(t){$('warn').textContent=t;$('warn').style.display=t?'block':'none'}
+$('map').addEventListener('click',function(e){
+ var r=e.target.closest('[data-i]'),s=e.target.closest('[data-s]');$('box').style.display='none';
+ if(!last)return;e.stopPropagation();
+ if(r)return say(zh(last.closed[+r.getAttribute('data-i')]));
+ if(!s)return;s=SPOTS[+s.getAttribute('data-s')];
+ if(!s.need)return say(s.n+'：出發點');
+ var h=last.closed.filter(function(c){return s.need.some(function(q){return blocks(c,q)})});
+ say(s.n+(s.n2?'、'+s.n2:'')+'\n'+(h.length?h.map(zh).join('\n'):!last.ok?'資料不完整，不能確定':s.hw?'國道沒有封路通報，高速要另外確認':'沒有封路通報'));
+});
+$('box').addEventListener('click',function(){this.style.display='none'});
+// 資料是加密的，鑰匙在私人連結的 # 後面，存在這支手機裡
+var PUB={"kty":"EC","crv":"P-256","x":"Q-0hyOALB30Kooqc_LrTqqCMlCF594JYthFJbibribU","y":"xfPDhHRoNwAA5bP7H3-Wt8Ixbk4pPW3QpWh47fVQ25w"};
+var REPO='yugohsu/park-maintenance',busy=false,failed=false;
+function secret(){
+ var k=location.hash.replace('#k=','').replace('#','');
+ try{if(k)localStorage.setItem('road-key',k);else k=localStorage.getItem('road-key')}catch(e){}
+ return k;
+}
+function bytes(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+async function open_(m){
+ var S=crypto.subtle,A={name:'ECDH',namedCurve:'P-256'};
+ var me=await S.importKey('jwk',Object.assign({d:secret()},PUB),A,false,['deriveKey']);
+ var you=await S.importKey('raw',bytes(m.e),A,false,[]);
+ var key=await S.deriveKey({name:'ECDH',public:you},me,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:bytes(m.i)},key,bytes(m.c))));
+}
+async function get_(){
+ var urls=['https://api.github.com/repos/'+REPO+'/contents/data.json?ref=road-data','https://raw.githubusercontent.com/'+REPO+'/road-data/data.json?t='+Math.floor(Date.now()/60000)];
+ for(var i=0;i<2;i++){try{var r=await fetch(urls[i],{headers:i?{}:{Accept:'application/vnd.github.raw+json'}});if(r.ok)return await r.json()}catch(e){}}
+ throw new Error('net');
+}
+async function load(){
+ if(busy)return;
+ if(!secret()){$('t').textContent='岐阜路況';return warn('請用私人連結打開')}
+ busy=true;$('go').disabled=true;
+ try{
+  var d=await open_(await get_());failed=false;
+  if(!last||!last.time||d.time>=last.time||!d.ok)draw(d);else tick();
+ }catch(e){
+  if(last&&last.time){failed=true;tick()}
+  else{draw({ok:false,time:'',closed:[]});warn(e.message==='net'?'沒連上，請再按一次更新':'連結不完整，請用完整的私人連結打開')}
+ }
+ busy=false;$('go').disabled=false;
+}
+$('go').addEventListener('click',load);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+setInterval(function(){if(!document.hidden)load()},75000);
+setInterval(tick,10000);
+load();
+}
+</script></body></html>
