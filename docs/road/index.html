@@ -7,6 +7,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ba
 #time{font-size:24px;line-height:1.2}#ago{display:block;font-size:18px;color:#ffd21f}
 button{min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#ffd21f;color:#0b2350;font:inherit;font-size:23px;box-shadow:0 4px 0 #c99a00}
 button:disabled{opacity:.55}
+#top{display:flex;gap:8px;padding:10px 12px 0;padding-top:calc(10px + env(safe-area-inset-top));background:#0b3d91}
+#top a{flex:1;padding:12px 0;border-radius:14px;background:#fff;color:#0b3d91;text-align:center;text-decoration:none;font-size:25px;line-height:1.3}
+#top a.on{background:#ffd21f;color:#0b2350}
 #mode{display:flex;gap:8px;padding:10px 12px;background:#0b3d91}
 #mode button{flex:1;padding:0 4px;background:#fff;color:#0b3d91;box-shadow:none;font-size:21px}
 #mode button[aria-checked=true]{background:#ffd21f;color:#0b2350}
@@ -66,6 +69,7 @@ small{display:block;text-align:center;font-size:14px;color:#3c5688;padding:0 12p
 #box .more{display:none;white-space:pre-line;font-size:17px;border-top:2px solid #b9cbec;margin-top:10px;padding-top:8px}
 #box button{min-height:46px;margin-top:8px;padding:0 20px;font-size:19px;box-shadow:none}
 </style></head><body>
+<nav id="top"><a class="on" aria-current="page">看路況</a><a href="../" target="_self">看樂園</a></nav>
 <header><div id="time"><span id="t">讀取中</span><span id="ago"></span></div><button id="go" type="button">更新</button></header>
 <div id="mode" role="radiogroup" aria-label="交通方式"><button type="button" role="radio" data-m="bus">遊覽車</button><button type="button" role="radio" data-m="car">汽車</button><button type="button" role="radio" data-m="rail">電車</button></div>
 <div id="days" role="radiogroup" aria-label="日期"></div>
@@ -111,8 +115,6 @@ var SPOTS=[
 ];
 // 內建的替代景點
 var PRE=[
- {n:'位山玩雪',p:[36.0608,137.2186],at:['41',9],on:1,day:0,tip:'滑雪場，有專用玩雪盆區，在高山南邊',rail:['先搭 JR 到高山，再換巴士',['jr']]},
- {n:'朴之木平',p:[36.1734,137.4913],at:['158',4.7],on:1,day:0,tip:'滑雪場，有玩雪盆區，在高山東邊',rail:['先搭 JR 到高山，再換濃飛巴士',['jr','nb']]},
  {n:'御在所',p:[35.0196,136.4291],at:['477',2],on:1,hw:1,day:3,tip:'搭纜車上山玩雪盆，靠近長島',rail:['搭近鐵到湯之山溫泉，再換巴士',['kt']]},
  {n:'下呂溫泉',p:[35.8058,137.2442],at:['41',5],tip:'名古屋到高山的中間',rail:['搭 JR 特急飛驒到下呂',['jr']]},
  {n:'飛驒古川',p:[36.2383,137.1861],at:['41',12],tip:'高山北邊的老街',rail:['搭 JR 到飛驒古川',['jr']]}
@@ -356,7 +358,7 @@ function judge(s,d){
 function why(c){var w=(c.detail||{}).cause||'';return /雪/.test(w)?'下雪':/損壊|崩/.test(w)?'道路崩塌':/工事/.test(w)?'施工':''}
 // 給司機看的日文路線
 var TOWN={'156|472':'郡上八幡','156|256':'郡上八幡','156|158':'荘川（牧戸）','156|359':'砺波','359|41':'富山','158|41':'高山','41|471':'神岡','256|41':'下呂','158|471':'平湯','471|shin':'栃尾','158|472':'清見（三日町）','1|477':'四日市','156|22':'岐阜（岐南）','1|23':'長島','1|41':'名古屋','22|41':'名古屋','23|41':'名古屋'};
-var JP={'名古屋東急飯店':'名古屋','庄川峽遊船':'庄川峡 遊覧船乗り場','合掌村':'白川郷','新穗高':'新穂高ロープウェイ','高山東急飯店':'高山駅 周辺','牧歌之里':'牧歌の里','樂高樂園':'レゴランド・ジャパン','長島樂園':'ナガシマスパーランド','位山玩雪':'モンデウスパーク スキー場','朴之木平':'ほおのき平スキー場','御在所':'御在所ロープウエイ','下呂溫泉':'下呂温泉','飛驒古川':'飛騨古川'};
+var JP={'名古屋東急飯店':'名古屋','庄川峽遊船':'庄川峡 遊覧船乗り場','合掌村':'白川郷','新穗高':'新穂高ロープウェイ','高山東急飯店':'高山駅 周辺','牧歌之里':'牧歌の里','樂高樂園':'レゴランド・ジャパン','長島樂園':'ナガシマスパーランド','御在所':'御在所ロープウエイ','下呂溫泉':'下呂温泉','飛驒古川':'飛騨古川'};
 function org(s){return s.fromName||(s.from?'高山':'名古屋')}
 function jroad(r){return r==='shin'?'県道475号':'国道'+r+'号'}
 function driver(s,j){
